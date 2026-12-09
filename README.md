@@ -2,6 +2,23 @@
 
 *English · [Русский](README.ru.md)*
 
+> **A fork of [Cyclop](https://github.com/akalikbergenov/cyclop) by
+> akalikbergenov, modified and extended by prspkn.** The original MIT license
+> and the author's copyright are kept — see [LICENSE](LICENSE).
+>
+> Changed and added:
+> - **Panel background** — black, colours from the current album cover, or
+>   gradient presets (Aurora, Ocean, Sunset, Forest, Graphite).
+> - **Menu bar icon** — pick a symbol or use your own picture.
+> - **Music and timer in the folded notch** — the notch widens to show the
+>   cover with an equalizer in its colour, or the timer / stopwatch.
+> - **Timer tab** — countdown with presets, stopwatch with laps.
+> - **System tab** — CPU, memory, network, battery and the heaviest processes.
+> - **Utilities** — text from screen (offline, uk/ru/en), colour picker, QR
+>   code from the clipboard.
+> - **Teleprompter** — one-button clear, edges fade to transparent instead of
+>   black bands.
+
 The MacBook notch as a working tool. A native SwiftUI/AppKit app: invisible at
 rest, and on hover it unfolds downwards into a panel with a player, a shelf for
 files, clipboard history and your next meetings.

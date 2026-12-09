@@ -10,6 +10,10 @@ struct TeleprompterPane: View {
     @Binding var wantsKeyboard: Bool
 
     @State private var editing = false
+    /// First press on the bin arms it; a second one within a moment clears.
+    /// A script lost to a stray click mid-recording is not something to undo
+    /// with the camera running.
+    @State private var clearArmed = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -100,8 +104,7 @@ struct TeleprompterPane: View {
                     .offset(y: -prompter.offset)
             }
             .scrollDisabled(true)
-            .overlay(alignment: .top) { fade(.top) }
-            .overlay(alignment: .bottom) { fade(.bottom) }
+            .mask(fadeMask)
             .onAppear { prompter.viewportHeight = outer.size.height }
             .onChange(of: outer.size.height) { _, height in prompter.viewportHeight = height }
         }
@@ -118,14 +121,18 @@ struct TeleprompterPane: View {
     ///
     /// Text does not end at an edge, it dissolves into one — a hard cut reads
     /// as the script being clipped rather than continuing.
-    private func fade(_ edge: VerticalEdge) -> some View {
-        LinearGradient(
-            colors: [.black, .black.opacity(0)],
-            startPoint: edge == .top ? .top : .bottom,
-            endPoint: edge == .top ? .bottom : .top
-        )
-        .frame(height: 34)
-        .allowsHitTesting(false)
+    ///
+    /// A mask rather than black painted over the edges: over a coloured panel
+    /// background, painted black showed as two dark bands. Masked, the text
+    /// itself turns transparent and whatever is behind it shows through.
+    private var fadeMask: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                .frame(height: 34)
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 34)
+        }
     }
 
     // MARK: - Editing
@@ -177,6 +184,13 @@ struct TeleprompterPane: View {
     private var controls: some View {
         HStack(spacing: 14) {
             if editing || prompter.script.isEmpty {
+                if !prompter.script.isEmpty {
+                    Button("Clear") { clearScript() }
+                        .buttonStyle(.plain)
+                        .pointerStyle(.default)
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(Theme.secondary)
+                }
                 Spacer()
                 Button(prompter.script.isEmpty ? "Ready" : "Done") {
                     editing = false
@@ -205,6 +219,20 @@ struct TeleprompterPane: View {
                 sizeControl
 
                 Button {
+                    if clearArmed {
+                        clearScript()
+                    } else {
+                        armClear()
+                    }
+                } label: {
+                    Image(systemName: clearArmed ? "trash.fill" : "trash")
+                        .foregroundStyle(clearArmed ? Color.red : .white)
+                }
+                .buttonStyle(NotchButtonStyle(size: 26))
+                .help(clearArmed ? localized("Click again to clear") : localized("Clear Script"))
+                .animation(Theme.contentAnimation, value: clearArmed)
+
+                Button {
                     prompter.pause()
                     editing = true
                     wantsKeyboard = true
@@ -217,6 +245,25 @@ struct TeleprompterPane: View {
         .padding(.horizontal, 18)
         .padding(.top, 8)
         .frame(height: 44)
+    }
+
+    private func armClear() {
+        clearArmed = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.5))
+            clearArmed = false
+        }
+    }
+
+    /// Empty, back at the top, and straight into the editor with the caret in
+    /// it: clearing is almost always the step before pasting the next script.
+    private func clearScript() {
+        clearArmed = false
+        prompter.rewind()
+        prompter.script = ""
+        editing = true
+        wantsKeyboard = true
+        DispatchQueue.main.async { focused = true }
     }
 
     /// A slider rather than presets: the right pace depends on the script and

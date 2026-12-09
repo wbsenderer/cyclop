@@ -65,8 +65,12 @@ struct NotchGeometry {
     /// Rounded down rather than to the nearest point: a rail that asks for
     /// more than it is given should visibly yield, not overflow by a
     /// fraction that clips it.
-    var railIconHeight: CGFloat {
-        let icons = CGFloat(NotchViewModel.Tab.leftRail.count)
+    ///
+    /// Asked with the number of icons on the fuller rail as it stands now, not
+    /// a constant: the right rail outgrew the left one, and a tab switched off
+    /// in Settings should give its room back to the others.
+    func railIconHeight(icons count: Int) -> CGFloat {
+        let icons = CGFloat(max(count, NotchViewModel.Tab.minimumRailSlots))
         let available = expandedSize.height - notchSize.height - Self.bodyBottomPadding
         let ceiling = (available - (icons - 1) * Self.railSpacing) / icons
         return min(24, ceiling).rounded(.down)

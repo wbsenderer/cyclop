@@ -5,6 +5,7 @@ import Combine
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
         case media, shelf, clipboard, snippets, calendar, translate, currency, notes, teleprompter, utilities, settings
+        case timer, system
         var id: String { rawValue }
 
         var symbol: String {
@@ -20,6 +21,8 @@ final class NotchViewModel: ObservableObject {
             case .teleprompter: return "text.viewfinder"
             case .utilities: return "wrench.and.screwdriver.fill"
             case .settings: return "gearshape.fill"
+            case .timer: return "timer"
+            case .system: return "gauge.with.dots.needle.50percent"
             }
         }
 
@@ -36,6 +39,8 @@ final class NotchViewModel: ObservableObject {
             case .teleprompter: return localized("Teleprompter")
             case .utilities: return localized("Utilities")
             case .settings: return localized("Settings")
+            case .timer: return localized("Timer")
+            case .system: return localized("System")
             }
         }
 
@@ -73,7 +78,11 @@ final class NotchViewModel: ObservableObject {
         /// calendar, so it sits last, furthest from the tabs people actually
         /// rest on.
         static let leftRail: [Tab] = [.media, .shelf, .clipboard, .snippets, .calendar, .translate]
-        static let rightRail: [Tab] = [.notes, .currency, .teleprompter, .utilities, .settings]
+        static let rightRail: [Tab] = [.notes, .timer, .currency, .system, .teleprompter, .utilities, .settings]
+
+        /// The icon height is never taller than with six on a rail — the
+        /// original size — even when switches leave fewer.
+        static let minimumRailSlots = 6
     }
 
     /// What every screen's panel adds up to, kept by `NotchController`: this
@@ -151,7 +160,7 @@ final class NotchViewModel: ObservableObject {
             screenshotFolder.resumeIfEnabled()
         case .currency:
             currencies.start()
-        case .snippets, .translate, .notes, .teleprompter, .utilities, .settings:
+        case .snippets, .translate, .notes, .teleprompter, .utilities, .settings, .timer, .system:
             break
         }
     }
@@ -166,7 +175,11 @@ final class NotchViewModel: ObservableObject {
         // Taking the tab off the rail with the screen still covered would
         // leave the tap installed and no way back to it.
         case .utilities: keyboardLock.unlock()
-        case .snippets, .translate, .notes, .teleprompter, .settings: break
+        // A running countdown with its icon gone would ring with no way to
+        // see or stop it.
+        case .timer: timers.reset()
+        // Samples only while its pane is on screen, so there is nothing to stop.
+        case .snippets, .translate, .notes, .teleprompter, .settings, .system: break
         }
     }
 
@@ -251,6 +264,11 @@ final class NotchViewModel: ObservableObject {
     /// display: the lock is a system-wide mode and must outlive plugging a
     /// monitor in mid-wipe. The model is what survives a reconfiguration.
     let keyboardLock = KeyboardLock()
+    /// Same reasoning as the lock: a countdown must outlive a monitor being
+    /// plugged in, so it lives here and not in a window.
+    let timers = TimerStore()
+    let system = SystemMonitor()
+    let tools = ScreenTools()
 
     private var cancellables = Set<AnyCancellable>()
 

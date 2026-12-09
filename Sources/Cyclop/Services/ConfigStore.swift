@@ -33,6 +33,9 @@ final class ConfigStore: ObservableObject {
         var hiddenTabs: [String] = []
         var fullSizeDrawnNotch = false
         var openDelay: Double = 0.2
+        var panelBackground = "black"
+        var menuBarIcon = "eye.fill"
+        var liveActivity = true
 
         init() {}
 
@@ -51,6 +54,9 @@ final class ConfigStore: ObservableObject {
             hiddenTabs = try c.decodeIfPresent([String].self, forKey: .hiddenTabs) ?? d.hiddenTabs
             fullSizeDrawnNotch = try c.decodeIfPresent(Bool.self, forKey: .fullSizeDrawnNotch) ?? d.fullSizeDrawnNotch
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
+            panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
+            menuBarIcon = try c.decodeIfPresent(String.self, forKey: .menuBarIcon) ?? d.menuBarIcon
+            liveActivity = try c.decodeIfPresent(Bool.self, forKey: .liveActivity) ?? d.liveActivity
         }
     }
 
@@ -116,6 +122,41 @@ final class ConfigStore: ObservableObject {
     var openDelay: Double {
         get { min(max(value.openDelay, Self.openDelayRange.lowerBound), Self.openDelayRange.upperBound) }
         set { value.openDelay = newValue; persist() }
+    }
+
+    /// `PanelBackgroundStyle.rawValue`. Kept as a string for the same reason
+    /// as `hiddenTabs`. The only setting here that a view draws straight from,
+    /// so it announces its own change — the rest are copied into `@State`.
+    var panelBackground: String {
+        get { value.panelBackground }
+        set {
+            objectWillChange.send()
+            value.panelBackground = newValue
+            persist()
+        }
+    }
+
+    /// An SF Symbol name, or `file:<name>` for a picture in the support
+    /// folder — see `MenuBarIcon`. Announces its change for the same reason
+    /// as `panelBackground`: the picker in Settings draws straight from it.
+    var menuBarIcon: String {
+        get { value.menuBarIcon }
+        set {
+            objectWillChange.send()
+            value.menuBarIcon = newValue
+            persist()
+        }
+    }
+
+    /// The folded notch widening to show the playing track — see
+    /// `LiveActivityView`. On by default: it is the point of the feature.
+    var liveActivity: Bool {
+        get { value.liveActivity }
+        set {
+            objectWillChange.send()
+            value.liveActivity = newValue
+            persist()
+        }
     }
 
     /// What the slider offers, and so all `openDelay` can be.

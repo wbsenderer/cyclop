@@ -41,6 +41,22 @@ struct SettingsPane: View {
                     openDelayRow
                 }
 
+                section(localized("Background")) {
+                    backgroundRow
+                    toggleRow(
+                        symbol: "waveform",
+                        title: localized("Music and Timer in Folded Notch"),
+                        isOn: Binding(
+                            get: { config.liveActivity },
+                            set: { config.liveActivity = $0 }
+                        )
+                    )
+                }
+
+                section(localized("Menu Bar Icon")) {
+                    menuBarIconRow
+                }
+
                 // The rail is for what gets a glance between other things.
                 // A tab used once a month is not banned from it, but it lives
                 // there only as long as whoever never uses it can take it off —
@@ -296,6 +312,93 @@ struct SettingsPane: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 26)
+    }
+
+    /// One swatch per style; the name of the chosen one sits on the left, so
+    /// the row reads as a setting and not as a palette.
+    private var backgroundRow: some View {
+        let current = PanelBackgroundStyle(rawValue: config.panelBackground) ?? .black
+        return HStack(spacing: 8) {
+            Image(systemName: "paintpalette")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(current.title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            HStack(spacing: 2) {
+                ForEach(PanelBackgroundStyle.allCases) { style in
+                    Button {
+                        config.panelBackground = style.rawValue
+                    } label: {
+                        PanelBackgroundSwatch(style: style, selected: style == current)
+                    }
+                    .buttonStyle(.plain)
+                    .help(style.title)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 30)
+    }
+
+    /// The symbols on offer, then the user's own picture if there is one, then
+    /// the button that asks for a new one.
+    private var menuBarIconRow: some View {
+        // Read through `config` so the row redraws when the choice changes.
+        let current = config.menuBarIcon
+        let custom = MenuBarIcon.customFile
+        return HStack(spacing: 2) {
+            ForEach(MenuBarIcon.symbols, id: \.self) { symbol in
+                iconChoice(selected: current == symbol) {
+                    MenuBarIcon.select(symbol: symbol)
+                } label: {
+                    Image(systemName: symbol)
+                        .font(.system(size: 12, weight: .medium))
+                }
+            }
+            Spacer(minLength: 6)
+            if let custom, let picture = MenuBarIcon.customImage(at: custom) {
+                iconChoice(selected: MenuBarIcon.isCustom) {
+                    MenuBarIcon.selectCustom()
+                } label: {
+                    Image(nsImage: picture)
+                        .renderingMode(picture.isTemplate ? .template : .original)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 15, height: 15)
+                }
+            }
+            iconChoice(selected: false) {
+                MenuBarIcon.chooseCustom()
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .help(localized("Custom Image…"))
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 32)
+    }
+
+    private func iconChoice<Label: View>(
+        selected: Bool,
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button(action: action) {
+            label()
+                .foregroundStyle(selected ? Color.white : Theme.secondary)
+                .frame(width: 26, height: 24)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(selected ? Theme.surfaceHover : Color.clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// A slider, like the teleprompter's speed: the right wait is found by

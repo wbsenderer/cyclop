@@ -48,8 +48,33 @@ struct NotchContentView: View {
                 bottomRadius: isOpen ? Theme.openBottomRadius : Theme.collapsedBottomRadius
             )
             .fill(paintsShape ? Color.black : Color.clear)
+            .overlay {
+                // Only open: folded, the panel is the notch and stays black.
+                if isOpen && paintsShape {
+                    PanelBackgroundView(
+                        media: vm.media,
+                        blackStrip: panel.geometry.collapsedSize.height
+                    )
+                    .clipShape(NotchShape(
+                        topRadius: topRadius,
+                        bottomRadius: Theme.openBottomRadius
+                    ))
+                    .transition(.opacity)
+                }
+            }
             .frame(width: size.width + 2 * topRadius, height: size.height)
             .shadow(color: .black.opacity(isOpen ? 0.5 : 0), radius: 18, y: 8)
+
+            // Only over a real cutout: a drawn notch on another display is a
+            // thin strip, with no room for a cover in it.
+            if panel.geometry.isPhysical {
+                LiveActivityView(
+                    media: vm.media,
+                    timers: vm.timers,
+                    isOpen: isOpen,
+                    notchSize: panel.geometry.collapsedSize
+                )
+            }
 
             VStack(spacing: 0) {
                 header
@@ -136,6 +161,10 @@ struct NotchContentView: View {
             EmptyView()
         case .settings:
             EmptyView()
+        case .timer, .system:
+            // The pane shows its own numbers big; a copy here would only
+            // compete with them.
+            EmptyView()
         }
     }
 
@@ -204,7 +233,11 @@ struct NotchContentView: View {
         case .teleprompter:
             TeleprompterPane(prompter: vm.teleprompter, wantsKeyboard: $panel.wantsKeyboard)
         case .utilities:
-            UtilitiesPane(lock: vm.keyboardLock)
+            UtilitiesPane(lock: vm.keyboardLock, tools: vm.tools)
+        case .timer:
+            TimerPane(timers: vm.timers)
+        case .system:
+            SystemPane(monitor: vm.system)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }
@@ -269,7 +302,9 @@ private struct Rail: View {
                 } label: {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 12, weight: .medium))
-                        .frame(width: 30, height: panel.geometry.railIconHeight)
+                        .frame(width: 30, height: panel.geometry.railIconHeight(
+                            icons: max(vm.leftRail.count, vm.rightRail.count)
+                        ))
                         .background(
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
                                 .fill(fill(for: tab))

@@ -141,3 +141,57 @@
 "Keyboard and trackpad are locked" = "Keyboard and trackpad are locked";
 "Hold Esc or − for %d s" = "Hold Esc or − for %d s";
 "Unlocks by itself in %d s" = "Unlocks by itself in %d s";
+
+/* Panel background */
+"Background" = "Background";
+"Black" = "Black";
+"From Album Cover" = "From Album Cover";
+"Aurora" = "Aurora";
+"Ocean" = "Ocean";
+"Sunset" = "Sunset";
+"Forest" = "Forest";
+"Graphite" = "Graphite";
+
+/* Menu bar icon */
+"Menu Bar Icon" = "Menu Bar Icon";
+"Custom Image…" = "Custom Image…";
+"Choose a picture for the menu bar. A silhouette on a transparent background looks best." = "Choose a picture for the menu bar. A silhouette on a transparent background looks best.";
+
+"Music and Timer in Folded Notch" = "Music and Timer in Folded Notch";
+
+/* Timer, system, utilities */
+"%@ left" = "%@ left";
+"%@ of %@" = "%@ of %@";
+"%d h %d min" = "%d h %d min";
+"%d min" = "%d min";
+"Battery" = "Battery";
+"Charging" = "Charging";
+"Click any pixel — its HEX goes to the clipboard" = "Click any pixel — its HEX goes to the clipboard";
+"Close" = "Close";
+"Color Picker" = "Color Picker";
+"Copied: %@" = "Copied: %@";
+"Copy a link or some text first" = "Copy a link or some text first";
+"Could not start the screen selection" = "Could not start the screen selection";
+"Estimating…" = "Estimating…";
+"GB" = "GB";
+"Heaviest right now" = "Heaviest right now";
+"KB/s" = "KB/s";
+"Lap %d" = "Lap %d";
+"MB/s" = "MB/s";
+"Memory" = "Memory";
+"Network" = "Network";
+"No text found in that area" = "No text found in that area";
+"On power" = "On power";
+"Point your phone's camera at the code" = "Point your phone's camera at the code";
+"Processor" = "Processor";
+"QR from Clipboard" = "QR from Clipboard";
+"Select an area — its text goes to the clipboard" = "Select an area — its text goes to the clipboard";
+"Stopwatch" = "Stopwatch";
+"System" = "System";
+"Text from Screen" = "Text from Screen";
+"Timer" = "Timer";
+"Too long for a QR code" = "Too long for a QR code";
+"Turns the copied link into a code for your phone" = "Turns the copied link into a code for your phone";
+"full in %@" = "full in %@";
+"Clear Script" = "Clear Script";
+"Click again to clear" = "Click again to clear";
