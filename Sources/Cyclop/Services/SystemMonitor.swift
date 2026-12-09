@@ -129,9 +129,9 @@ final class SystemMonitor: ObservableObject {
         guard result == KERN_SUCCESS else { return }
 
         let page = UInt64(getpagesize())
-        let internal = UInt64(stats.internal_page_count)
+        let anonymous = UInt64(stats.internal_page_count)
         let purgeable = UInt64(stats.purgeable_count)
-        let app = internal > purgeable ? internal - purgeable : 0
+        let app = anonymous > purgeable ? anonymous - purgeable : 0
         memoryUsed = (app + UInt64(stats.wire_count) + UInt64(stats.compressor_page_count)) * page
     }
 
