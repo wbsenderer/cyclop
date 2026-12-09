@@ -79,9 +79,23 @@ clang -dynamiclib -fobjc-arc -O2 \
 # hardened runtime и отметкой времени, как для релиза. Ключ и сертификат
 # в скрипте не живут, они в связке ключей того, кто выпускает, или в
 # секретах раннера (см. docs/signing.md).
+#
+# Между ними — личный сертификат «Krylo Local», если он есть в связке ключей
+# (как его сделать — README, «Постоянная подпись»). Ad-hoc-подпись при каждой
+# сборке новая, и TCC считает каждую сборку новым приложением: запись экрана,
+# Универсальный доступ и Календарь приходится выдавать заново. Подпись
+# постоянным сертификатом macOS узнаёт и после пересборки. Подписывает он так
+# же, как ad-hoc, — без hardened runtime и отметки времени (см. #20 ниже).
 IDENTITY="${CODESIGN_IDENTITY:--}"
-if [ "$IDENTITY" = "-" ]; then
-    echo "==> ad-hoc signing"
+LOCAL_IDENTITY="Krylo Local"
+SIGN_LOCAL=""
+if [ "$IDENTITY" = "-" ] && security find-identity -p codesigning 2>/dev/null | grep -q "\"$LOCAL_IDENTITY\""; then
+    SIGN_LOCAL=1
+fi
+if [ -n "$SIGN_LOCAL" ]; then
+    echo "==> signing with the local certificate \"$LOCAL_IDENTITY\""
+elif [ "$IDENTITY" = "-" ]; then
+    echo "==> ad-hoc signing (permissions reset on every build — see README, «Постоянная подпись»)"
 else
     echo "==> signing as $IDENTITY"
 fi
@@ -108,7 +122,10 @@ xattr -cr "$APP"
 # бандл, про который codesign говорит «code object is not signed at all».
 # Заметить это можно было только по возвращающимся запросам TCC — то есть у
 # того, кто уже поставил приложение.
-if [ "$IDENTITY" = "-" ]; then
+if [ -n "$SIGN_LOCAL" ]; then
+    codesign --force --sign "$LOCAL_IDENTITY" "$APP/Contents/Resources/libkrylomedia.dylib"
+    codesign --force --sign "$LOCAL_IDENTITY" "$APP"
+elif [ "$IDENTITY" = "-" ]; then
     codesign --force --sign - "$APP/Contents/Resources/libkrylomedia.dylib"
     codesign --force --sign - "$APP"
 else
