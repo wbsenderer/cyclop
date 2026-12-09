@@ -34,6 +34,7 @@ final class ConfigStore: ObservableObject {
         var fullSizeDrawnNotch = false
         var openDelay: Double = 0.2
         var panelBackground = "black"
+        var menuBarIcon = "eye.fill"
 
         init() {}
 
@@ -53,6 +54,7 @@ final class ConfigStore: ObservableObject {
             fullSizeDrawnNotch = try c.decodeIfPresent(Bool.self, forKey: .fullSizeDrawnNotch) ?? d.fullSizeDrawnNotch
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
             panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
+            menuBarIcon = try c.decodeIfPresent(String.self, forKey: .menuBarIcon) ?? d.menuBarIcon
         }
     }
 
@@ -128,6 +130,18 @@ final class ConfigStore: ObservableObject {
         set {
             objectWillChange.send()
             value.panelBackground = newValue
+            persist()
+        }
+    }
+
+    /// An SF Symbol name, or `file:<name>` for a picture in the support
+    /// folder — see `MenuBarIcon`. Announces its change for the same reason
+    /// as `panelBackground`: the picker in Settings draws straight from it.
+    var menuBarIcon: String {
+        get { value.menuBarIcon }
+        set {
+            objectWillChange.send()
+            value.menuBarIcon = newValue
             persist()
         }
     }

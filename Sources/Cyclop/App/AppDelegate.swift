@@ -29,13 +29,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Menu bar item
 
+    /// Called by `MenuBarIcon` when the choice in Settings changes.
+    func refreshMenuBarIcon() {
+        statusItem?.button?.image = MenuBarIcon.image()
+    }
+
     private func installStatusItem() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(
-            systemSymbolName: "eye.fill",
-            accessibilityDescription: "Cyclop"
-        )
-        item.button?.image?.isTemplate = true
+        // Chosen in Settings — see `MenuBarIcon`.
+        item.button?.image = MenuBarIcon.image()
         // Lets the icon be ⌘-dragged off the bar, the way any status item can
         // be; `autosaveName` is what makes AppKit remember that across
         // relaunches on its own, the same mechanism the explicit switch in
