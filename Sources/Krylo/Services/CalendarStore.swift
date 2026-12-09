@@ -47,9 +47,12 @@ final class CalendarStore: ObservableObject {
     /// agenda.
     struct Account: Identifiable, Equatable {
         let id: String
-        /// What macOS calls it: usually the address for Google, "iCloud" for
-        /// Apple's own.
+        /// The name given in the panel, or else what macOS calls it.
         let title: String
+        /// What macOS calls it: usually the address for Google, "iCloud" for
+        /// Apple's own — or a stale "Google" when a rename in System Settings
+        /// never reached the calendar store, which is why `title` can differ.
+        let systemTitle: String
 
         /// The part before "@" — two addresses at the same provider differ
         /// there, and the chip has room for little else.
@@ -245,7 +248,12 @@ final class CalendarStore: ObservableObject {
         accounts = calendars
             .compactMap { calendar -> Account? in
                 guard let source = calendar.source, seen.insert(source.sourceIdentifier).inserted else { return nil }
-                return Account(id: source.sourceIdentifier, title: source.title)
+                let alias = Self.aliases[source.sourceIdentifier] ?? ""
+                return Account(
+                    id: source.sourceIdentifier,
+                    title: alias.isEmpty ? source.title : alias,
+                    systemTitle: source.title
+                )
             }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
         if let accountFilter, !accounts.contains(where: { $0.id == accountFilter }) {
@@ -304,6 +312,29 @@ final class CalendarStore: ObservableObject {
     /// new answer by then.
     func setCalendarShown(_ shown: Bool, identifier: String) {
         CalendarVisibility.setShown(shown, for: identifier)
+        reload()
+    }
+
+    // MARK: - Account names
+
+    private static let aliasesKey = "calendar.accountAliases"
+
+    /// Names given to accounts in the panel, by source identifier.
+    private static var aliases: [String: String] {
+        UserDefaults.standard.dictionary(forKey: aliasesKey) as? [String: String] ?? [:]
+    }
+
+    func alias(for accountID: String) -> String {
+        Self.aliases[accountID] ?? ""
+    }
+
+    /// Empty puts the account back on the name macOS gives it.
+    func setAlias(_ alias: String, for accountID: String) {
+        let trimmed = alias.trimmingCharacters(in: .whitespacesAndNewlines)
+        var all = Self.aliases
+        guard all[accountID, default: ""] != trimmed else { return }
+        all[accountID] = trimmed.isEmpty ? nil : trimmed
+        UserDefaults.standard.set(all, forKey: Self.aliasesKey)
         reload()
     }
 

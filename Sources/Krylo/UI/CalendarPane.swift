@@ -3,6 +3,14 @@ import SwiftUI
 struct CalendarPane: View {
     @ObservedObject var calendar: CalendarStore
     @ObservedObject var privacy: PrivacyMode
+    /// Only the account names under the gear type; the agenda never does.
+    @Binding var wantsKeyboard: Bool
+
+    @FocusState private var focusedAccount: String?
+    /// Names being typed, committed on Return, on leaving the field and on
+    /// Done — not per keystroke: each commit reloads the store, and a reload
+    /// under a field mid-word would take the caret with it.
+    @State private var aliasDrafts: [String: String] = [:]
 
     /// One cover for the whole tab rather than one per meeting: the agenda is a
     /// dense list of short rows, and a column of eyes in it would be louder
@@ -76,6 +84,11 @@ struct CalendarPane: View {
     /// dismissing a popup — even though every tap already applied on its own.
     private var calendarsToggle: some View {
         Button {
+            if showingCalendars {
+                commitAliases()
+                focusedAccount = nil
+                wantsKeyboard = false
+            }
             showingCalendars.toggle()
         } label: {
             if showingCalendars {
@@ -109,6 +122,9 @@ struct CalendarPane: View {
                 .padding(.trailing, 60)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    if !calendar.accounts.isEmpty {
+                        accountNames
+                    }
                     ForEach(calendar.calendarOptions) { option in
                         Button {
                             calendar.setCalendarShown(!option.isShown, identifier: option.id)
@@ -135,6 +151,66 @@ struct CalendarPane: View {
     }
 
     // MARK: - Accounts
+
+    /// A field per account: whatever is typed replaces the name on its chip.
+    private var accountNames: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(localized("Accounts").uppercased())
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Theme.tertiary)
+            ForEach(calendar.accounts) { account in
+                HStack(spacing: 8) {
+                    Image(systemName: "person.crop.circle")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.tertiary)
+                    TextField(
+                        account.systemTitle,
+                        text: Binding(
+                            get: { aliasDrafts[account.id] ?? calendar.alias(for: account.id) },
+                            set: { aliasDrafts[account.id] = $0 }
+                        )
+                    )
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .focused($focusedAccount, equals: account.id)
+                    .onSubmit { commitAlias(account.id) }
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Theme.surface)
+                    )
+                    .onTapGesture {
+                        wantsKeyboard = true
+                        focusedAccount = account.id
+                    }
+                }
+            }
+            Text(localized("Leave empty to use the name from macOS"))
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.tertiary)
+                .padding(.bottom, 4)
+        }
+        .padding(.trailing, 60)
+        .onChange(of: focusedAccount) { previous, _ in
+            if let previous { commitAlias(previous) }
+        }
+        .onChange(of: wantsKeyboard) { _, wants in
+            if !wants { focusedAccount = nil }
+        }
+    }
+
+    private func commitAlias(_ id: String) {
+        guard let draft = aliasDrafts[id] else { return }
+        calendar.setAlias(draft, for: id)
+        aliasDrafts[id] = nil
+    }
+
+    private func commitAliases() {
+        for id in aliasDrafts.keys { commitAlias(id) }
+    }
 
     /// "All", then one chip per account. Narrowing here narrows everything the
     /// tab shows, the countdown in the header included.

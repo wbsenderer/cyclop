@@ -208,3 +208,5 @@
 "Today" = "Сегодня";
 "Tomorrow" = "Завтра";
 "Refresh Calendars" = "Обновить календари";
+"Accounts" = "Аккаунты";
+"Leave empty to use the name from macOS" = "Пусто — имя как в macOS";
