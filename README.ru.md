@@ -1,12 +1,16 @@
-# Cyclop
+# Krylo
 
 *[English](README.md) · Русский*
 
-> **Форк [Cyclop](https://github.com/akalikbergenov/cyclop) от akalikbergenov,
-> изменён и доработан prspkn.** Оригинальная лицензия MIT и копирайт автора
+> **Krylo — форк [Cyclop](https://github.com/akalikbergenov/cyclop) от
+> akalikbergenov, переименован, изменён и доработан prspkn.** Ниже в тексте
+> оригинала приложение по-прежнему называется Cyclop. Оригинальная лицензия MIT и копирайт автора
 > сохранены — см. [LICENSE](LICENSE).
 >
 > Что изменено и добавлено:
+> - **Новое имя и иконка** — Krylo, перо. Перо же и значок в меню-баре по
+>   умолчанию. При первом запуске настройки, заметки, заготовки и скриншоты
+>   переезжают из папок Cyclop сами.
 > - **Фон панели** — чёрный, цвета из обложки текущего трека или пресеты
 >   градиентов (Аврора, Океан, Закат, Лес, Графит).
 > - **Иконка в меню-баре** — выбор из символов или своя картинка.
@@ -88,7 +92,7 @@ open build/Cyclop.app
 Иконка генерируется кодом, без графических редакторов:
 
 ```bash
-swift Scripts/make-icon.swift "$PWD/Resources/AppIcon.icns"
+./Scripts/make-icon.sh   # Resources/AppIcon.svg → AppIcon.icns
 ```
 
 ## Установка

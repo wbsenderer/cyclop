@@ -1,12 +1,16 @@
-# Cyclop
+# Krylo
 
 *English · [Русский](README.ru.md)*
 
-> **A fork of [Cyclop](https://github.com/akalikbergenov/cyclop) by
-> akalikbergenov, modified and extended by prspkn.** The original MIT license
+> **Krylo is a fork of [Cyclop](https://github.com/akalikbergenov/cyclop) by
+> akalikbergenov, renamed, modified and extended by prspkn.** The original
+> text below still calls the app Cyclop. The original MIT license
 > and the author's copyright are kept — see [LICENSE](LICENSE).
 >
 > Changed and added:
+> - **New name and icon** — Krylo, a feather, which is also the default menu
+>   bar icon. On first launch settings, notes, snippets and screenshots move
+>   over from the Cyclop folders by themselves.
 > - **Panel background** — black, colours from the current album cover, or
 >   gradient presets (Aurora, Ocean, Sunset, Forest, Graphite).
 > - **Menu bar icon** — pick a symbol or use your own picture.
@@ -88,7 +92,7 @@ open build/Cyclop.app
 The icon is generated in code, with no graphics editor involved:
 
 ```bash
-swift Scripts/make-icon.swift "$PWD/Resources/AppIcon.icns"
+./Scripts/make-icon.sh   # Resources/AppIcon.svg → AppIcon.icns
 ```
 
 ## Installation

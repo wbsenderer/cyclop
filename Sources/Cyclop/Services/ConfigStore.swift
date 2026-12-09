@@ -34,7 +34,7 @@ final class ConfigStore: ObservableObject {
         var fullSizeDrawnNotch = false
         var openDelay: Double = 0.2
         var panelBackground = "black"
-        var menuBarIcon = "eye.fill"
+        var menuBarIcon = "krylo.feather"
         var liveActivity = true
 
         init() {}

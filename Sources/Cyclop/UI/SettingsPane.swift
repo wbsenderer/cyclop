@@ -355,8 +355,13 @@ struct SettingsPane: View {
                 iconChoice(selected: current == symbol) {
                     MenuBarIcon.select(symbol: symbol)
                 } label: {
-                    Image(systemName: symbol)
-                        .font(.system(size: 12, weight: .medium))
+                    if symbol == MenuBarIcon.feather {
+                        Image(nsImage: MenuBarIcon.featherImage())
+                            .renderingMode(.template)
+                    } else {
+                        Image(systemName: symbol)
+                            .font(.system(size: 12, weight: .medium))
+                    }
                 }
             }
             Spacer(minLength: 6)

@@ -31,7 +31,7 @@
 "Save Clipboard Screenshots" = "Save Clipboard Screenshots";
 "Watch Screenshots Folder" = "Watch Screenshots Folder";
 "Choose Screenshots Folder" = "Choose Screenshots Folder";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Cyclop will watch this folder for new screenshots and add them to the shelf.";
+"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo will watch this folder for new screenshots and add them to the shelf.";
 "Watch" = "Watch";
 "Show Screenshots Folder" = "Show Screenshots Folder";
 "Clear Screenshots Folder" = "Clear Screenshots Folder";
@@ -42,8 +42,8 @@
 "Show Config File" = "Show Config File";
 "config.json is broken — click to open; nothing is overwritten" = "config.json is broken — click to open; nothing is overwritten";
 
-"Cyclop" = "Cyclop";
-"Quit Cyclop" = "Quit Cyclop";
+"Cyclop" = "Krylo";
+"Quit Cyclop" = "Quit Krylo";
 
 /* Shelf */
 "Selected: %d" = "Selected: %d";
@@ -88,7 +88,7 @@
 "Join · %@" = "Join · %@";
 "No other meetings this week" = "No other meetings this week";
 "See your next meetings" = "See your next meetings";
-"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab.";
+"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Krylo needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab.";
 "Continue" = "Continue";
 "Calendar access is off" = "Calendar access is off";
 "Settings → Privacy → Calendars" = "Settings → Privacy → Calendars";
@@ -137,7 +137,7 @@
 "The previous lock is still being taken down.\nPress again in a moment" = "The previous lock is still being taken down.\nPress again in a moment";
 "An app is holding secure keyboard entry — a password field,\na password manager, a terminal. Close it and press again" = "An app is holding secure keyboard entry — a password field,\na password manager, a terminal. Close it and press again";
 "The system refused the event tap. Re-granting Accessibility\nusually fixes it — the permission is tied to the app's signature" = "The system refused the event tap. Re-granting Accessibility\nusually fixes it — the permission is tied to the app's signature";
-"Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility";
+"Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Krylo needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility";
 "Keyboard and trackpad are locked" = "Keyboard and trackpad are locked";
 "Hold Esc or − for %d s" = "Hold Esc or − for %d s";
 "Unlocks by itself in %d s" = "Unlocks by itself in %d s";

@@ -5,9 +5,9 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="$ROOT/build/Cyclop.app"
+APP="$ROOT/build/Krylo.app"
 VERSION="$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version" 2>/dev/null || echo 0.1.0)"
-DMG="$ROOT/build/Cyclop-$VERSION.dmg"
+DMG="$ROOT/build/Krylo-$VERSION.dmg"
 
 # Всегда, а не только когда приложения нет. Иначе образ уносит то, что лежало в
 # build с прошлого раза: номер на образе новый, приложение внутри старое, и
@@ -23,7 +23,7 @@ IDENTITY="${CODESIGN_IDENTITY:--}"
 SIGNED=false
 [ "$IDENTITY" != "-" ] && SIGNED=true
 if [ "$SIGNED" = true ] && [ "${NOTARIZE:-0}" = 1 ]; then
-    ZIP="$ROOT/build/Cyclop-$VERSION.zip"
+    ZIP="$ROOT/build/Krylo-$VERSION.zip"
     rm -f "$ZIP"
     ditto -c -k --keepParent "$APP" "$ZIP"
     "$ROOT/Scripts/notarize.sh" "$ZIP" "$APP"
@@ -33,13 +33,13 @@ fi
 echo "==> раскладка образа"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
-cp -R "$APP" "$STAGE/Cyclop.app"
+cp -R "$APP" "$STAGE/Krylo.app"
 ln -s /Applications "$STAGE/Applications"
 
 echo "==> сборка $DMG"
 rm -f "$DMG"
 hdiutil create \
-    -volname "Cyclop $VERSION" \
+    -volname "Krylo $VERSION" \
     -srcfolder "$STAGE" \
     -fs HFS+ \
     -format UDZO \

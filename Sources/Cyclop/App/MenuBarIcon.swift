@@ -9,10 +9,15 @@ import UniformTypeIdentifiers
 /// kept so the icon survives the original being moved or deleted.
 @MainActor
 enum MenuBarIcon {
+    /// The app's own mark, drawn here rather than taken from SF Symbols — the
+    /// one choice no other app in the menu bar has.
+    static let feather = "krylo.feather"
+    /// What a symbol name macOS does not know falls back to.
     static let defaultSymbol = "eye.fill"
 
-    /// Offered in Settings, the original first.
+    /// Offered in Settings, the app's own mark first.
     static let symbols = [
+        feather,
         "eye.fill",
         "sparkles",
         "rectangle.topthird.inset.filled",
@@ -48,9 +53,10 @@ enum MenuBarIcon {
         if isCustom, let url = customFile, let picture = customImage(at: url) {
             return picture
         }
+        if current == feather { return featherImage() }
         let name = isCustom ? defaultSymbol : current
-        let symbol = NSImage(systemSymbolName: name, accessibilityDescription: "Cyclop")
-            ?? NSImage(systemSymbolName: defaultSymbol, accessibilityDescription: "Cyclop")
+        let symbol = NSImage(systemSymbolName: name, accessibilityDescription: "Krylo")
+            ?? NSImage(systemSymbolName: defaultSymbol, accessibilityDescription: "Krylo")
             ?? NSImage()
         symbol.isTemplate = true
         return symbol
@@ -75,8 +81,85 @@ enum MenuBarIcon {
         // set to 18 points is rendered down, crisp on Retina.
         source.size = size
         source.isTemplate = hasAlpha
-        source.accessibilityDescription = "Cyclop"
+        source.accessibilityDescription = "Krylo"
         return source
+    }
+
+    /// The feather from the app icon as a menu bar glyph: one solid vane with
+    /// the shaft and two splits cut out of it, so it stays legible at 18 pt and
+    /// takes the menu bar's own colour like every other template icon.
+    ///
+    /// Authored on the app icon's 1024 canvas — the same curves — and scaled
+    /// down here, so the two never drift apart.
+    static func featherImage() -> NSImage {
+        let side: CGFloat = 18
+        // Drawn once into a bitmap at three times the point size — sharp on
+        // any display — rather than through a drawing handler, whose closure
+        // AppKit may call from a thread of its own choosing.
+        let pixels = Int(side * 3)
+        guard let ctx = CGContext(
+            data: nil,
+            width: pixels,
+            height: pixels,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return NSImage() }
+
+        // Top-left origin, like the SVG the curves come from.
+        ctx.translateBy(x: 0, y: CGFloat(pixels))
+        ctx.scaleBy(x: 1, y: -1)
+        // The feather spans 300…740 across and 250…840 down on that canvas.
+        let size = CGFloat(pixels)
+        let scale = (size - 4) / 590
+        ctx.translateBy(
+            x: (size - 440 * scale) / 2 - 300 * scale,
+            y: (size - 590 * scale) / 2 - 250 * scale
+        )
+        ctx.scaleBy(x: scale, y: scale)
+
+        let vane = CGMutablePath()
+        vane.move(to: CGPoint(x: 330, y: 790))
+        vane.addCurve(to: CGPoint(x: 720, y: 260), control1: CGPoint(x: 330, y: 600), control2: CGPoint(x: 470, y: 400))
+        vane.addCurve(to: CGPoint(x: 330, y: 790), control1: CGPoint(x: 735, y: 420), control2: CGPoint(x: 640, y: 620))
+        vane.closeSubpath()
+        ctx.setFillColor(CGColor(gray: 0, alpha: 1))
+        ctx.addPath(vane)
+        ctx.fillPath()
+
+        // A quill reaching past the vane, drawn before the cuts.
+        let quill = CGMutablePath()
+        quill.move(to: CGPoint(x: 300, y: 830))
+        quill.addLine(to: CGPoint(x: 345, y: 745))
+        ctx.setStrokeColor(CGColor(gray: 0, alpha: 1))
+        ctx.setLineCap(.round)
+        ctx.setLineWidth(42)
+        ctx.addPath(quill)
+        ctx.strokePath()
+
+        // Shaft and splits, cut out rather than drawn on.
+        ctx.setBlendMode(.clear)
+        let shaft = CGMutablePath()
+        shaft.move(to: CGPoint(x: 345, y: 745))
+        shaft.addCurve(to: CGPoint(x: 720, y: 260), control1: CGPoint(x: 410, y: 640), control2: CGPoint(x: 500, y: 500))
+        ctx.setLineWidth(30)
+        ctx.addPath(shaft)
+        ctx.strokePath()
+        let splits = CGMutablePath()
+        splits.move(to: CGPoint(x: 610, y: 420))
+        splits.addLine(to: CGPoint(x: 740, y: 362))
+        splits.move(to: CGPoint(x: 545, y: 525))
+        splits.addLine(to: CGPoint(x: 690, y: 485))
+        ctx.setLineWidth(26)
+        ctx.addPath(splits)
+        ctx.strokePath()
+
+        guard let cg = ctx.makeImage() else { return NSImage() }
+        let image = NSImage(cgImage: cg, size: NSSize(width: side, height: side))
+        image.isTemplate = true
+        image.accessibilityDescription = "Krylo"
+        return image
     }
 
     static func select(symbol: String) {

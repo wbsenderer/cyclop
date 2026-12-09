@@ -61,7 +61,7 @@ cat <<'NOTE'
 NOTE
 
 echo "==> тег $TAG"
-git tag -a "$TAG" -m "Cyclop $VERSION"
+git tag -a "$TAG" -m "Krylo $VERSION"
 git push --quiet origin "$TAG"
 
 echo "==> раннер собирает образ и публикует релиз; следить: gh run watch"
