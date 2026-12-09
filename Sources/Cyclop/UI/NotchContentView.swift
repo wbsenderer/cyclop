@@ -65,6 +65,16 @@ struct NotchContentView: View {
             .frame(width: size.width + 2 * topRadius, height: size.height)
             .shadow(color: .black.opacity(isOpen ? 0.5 : 0), radius: 18, y: 8)
 
+            // Only over a real cutout: a drawn notch on another display is a
+            // thin strip, with no room for a cover in it.
+            if panel.geometry.isPhysical {
+                LiveActivityView(
+                    media: vm.media,
+                    isOpen: isOpen,
+                    notchSize: panel.geometry.collapsedSize
+                )
+            }
+
             VStack(spacing: 0) {
                 header
                 if isOpen {

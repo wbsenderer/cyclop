@@ -35,6 +35,7 @@ final class ConfigStore: ObservableObject {
         var openDelay: Double = 0.2
         var panelBackground = "black"
         var menuBarIcon = "eye.fill"
+        var liveActivity = true
 
         init() {}
 
@@ -55,6 +56,7 @@ final class ConfigStore: ObservableObject {
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
             panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
             menuBarIcon = try c.decodeIfPresent(String.self, forKey: .menuBarIcon) ?? d.menuBarIcon
+            liveActivity = try c.decodeIfPresent(Bool.self, forKey: .liveActivity) ?? d.liveActivity
         }
     }
 
@@ -142,6 +144,17 @@ final class ConfigStore: ObservableObject {
         set {
             objectWillChange.send()
             value.menuBarIcon = newValue
+            persist()
+        }
+    }
+
+    /// The folded notch widening to show the playing track — see
+    /// `LiveActivityView`. On by default: it is the point of the feature.
+    var liveActivity: Bool {
+        get { value.liveActivity }
+        set {
+            objectWillChange.send()
+            value.liveActivity = newValue
             persist()
         }
     }

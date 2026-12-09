@@ -43,6 +43,14 @@ struct SettingsPane: View {
 
                 section(localized("Background")) {
                     backgroundRow
+                    toggleRow(
+                        symbol: "waveform",
+                        title: localized("Now Playing in Folded Notch"),
+                        isOn: Binding(
+                            get: { config.liveActivity },
+                            set: { config.liveActivity = $0 }
+                        )
+                    )
                 }
 
                 section(localized("Menu Bar Icon")) {

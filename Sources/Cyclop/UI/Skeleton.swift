@@ -34,6 +34,9 @@ struct SkeletonBox: View {
 /// marker next to the source name.
 struct EqualizerBars: View {
     var isAnimating: Bool
+    /// Dim by default, as in the panel's header; the folded notch asks for
+    /// brighter, standing on black with nothing else around it.
+    var color: Color = Theme.tertiary
     @State private var up = false
 
     private let low: [CGFloat] = [4, 7, 5]
@@ -43,7 +46,7 @@ struct EqualizerBars: View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(0..<3, id: \.self) { index in
                 Capsule()
-                    .fill(Theme.tertiary)
+                    .fill(color)
                     .frame(width: 2, height: up ? high[index] : low[index])
                     .animation(
                         isAnimating
