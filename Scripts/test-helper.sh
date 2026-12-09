@@ -14,7 +14,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DYLIB="${1:-$ROOT/build/Krylo.app/Contents/Resources/libcyclopmedia.dylib}"
+DYLIB="${1:-$ROOT/build/Krylo.app/Contents/Resources/libkrylomedia.dylib}"
 TIMEOUT="${TIMEOUT:-8}"
 
 fail() { echo "!!! $1" >&2; exit 1; }

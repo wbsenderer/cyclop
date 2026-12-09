@@ -203,7 +203,7 @@ Now Playing живёт внутри `/usr/bin/perl`, во что обходит�
 ## Структура
 
 ```
-Sources/Cyclop
+Sources/Krylo
 ├── main.swift                 точка входа, .accessory
 ├── App/
 │   ├── AppDelegate.swift      иконка в меню-баре, автозапуск
@@ -238,7 +238,7 @@ Sources/Cyclop
 │   └── CalendarStore.swift    EventKit: ближайшие встречи и ссылка на созвон
 └── UI/                        NotchShape, панели вкладок, тема
 
-Sources/CyclopMediaHelper
+Sources/KryloMediaHelper
 └── helper.m                   dylib для /usr/bin/perl: MediaRemote -> JSON
 ```
 

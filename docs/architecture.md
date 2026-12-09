@@ -255,12 +255,12 @@ either: it makes it into the signature, but the process is killed at startup
 The way around needs neither SIP disabled nor anything set in a browser.
 `/usr/bin/perl` is an Apple platform binary (`Platform identifier=16`) that the
 daemon trusts, and it is signed without library validation, meaning it can load a
-foreign library. `Sources/CyclopMediaHelper/helper.m` compiles into
-`libcyclopmedia.dylib`, is loaded into perl through `DynaLoader` and from there
+foreign library. `Sources/KryloMediaHelper/helper.m` compiles into
+`libkrylomedia.dylib`, is loaded into perl through `DynaLoader` and from there
 receives the daemon's full answer:
 
 ```
-$ perl -e 'use DynaLoader; DynaLoader::dl_load_file($ARGV[0], 0x01); sleep 4' libcyclopmedia.dylib
+$ perl -e 'use DynaLoader; DynaLoader::dl_load_file($ARGV[0], 0x01); sleep 4' libkrylomedia.dylib
 14 keys: Title=Sen, Artist=Yerbol Narimanuly, Album=Sen,
          Duration=202.39, ElapsedTime=131.23, ArtworkData=<10681 bytes JPEG>
 ```

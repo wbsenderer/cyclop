@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Cyclop.app without Xcode: SwiftPM produces the binary, this script
+# Builds Krylo.app without Xcode: SwiftPM produces the binary, this script
 # assembles the bundle around it and signs it — ad-hoc by default, with a
 # Developer ID when CODESIGN_IDENTITY names one.
 set -euo pipefail
@@ -12,7 +12,7 @@ VERSION="$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version" 2>/dev/null || echo 0
 
 echo "==> swift build -c $CONFIG"
 swift build -c "$CONFIG" --package-path "$ROOT"
-BIN="$(swift build -c "$CONFIG" --package-path "$ROOT" --show-bin-path)/Cyclop"
+BIN="$(swift build -c "$CONFIG" --package-path "$ROOT" --show-bin-path)/Krylo"
 
 echo "==> assembling $APP"
 rm -rf "$APP"
@@ -71,8 +71,8 @@ echo "==> building Now Playing helper"
 clang -dynamiclib -fobjc-arc -O2 \
     -mmacosx-version-min=15.0 \
     -framework Foundation \
-    -o "$APP/Contents/Resources/libcyclopmedia.dylib" \
-    "$ROOT/Sources/CyclopMediaHelper/helper.m"
+    -o "$APP/Contents/Resources/libkrylomedia.dylib" \
+    "$ROOT/Sources/KryloMediaHelper/helper.m"
 
 # Подпись. Кем — решает CODESIGN_IDENTITY: пусто или «-» — ad-hoc, как для
 # любой локальной сборки; «Developer ID Application: …» — настоящая, с
@@ -109,13 +109,13 @@ xattr -cr "$APP"
 # Заметить это можно было только по возвращающимся запросам TCC — то есть у
 # того, кто уже поставил приложение.
 if [ "$IDENTITY" = "-" ]; then
-    codesign --force --sign - "$APP/Contents/Resources/libcyclopmedia.dylib"
+    codesign --force --sign - "$APP/Contents/Resources/libkrylomedia.dylib"
     codesign --force --sign - "$APP"
 else
     codesign --force --timestamp --sign "$IDENTITY" \
-        "$APP/Contents/Resources/libcyclopmedia.dylib"
+        "$APP/Contents/Resources/libkrylomedia.dylib"
     codesign --force --timestamp --options runtime \
-        --entitlements "$ROOT/Resources/Cyclop.entitlements" \
+        --entitlements "$ROOT/Resources/Krylo.entitlements" \
         --sign "$IDENTITY" "$APP"
 fi || {
     echo "!!! codesign не смог подписать бандл — см. вывод выше" >&2

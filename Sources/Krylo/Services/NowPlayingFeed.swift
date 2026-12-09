@@ -1,7 +1,7 @@
 import AppKit
 
 /// Runs the Now Playing helper inside `/usr/bin/perl` and turns its stdout into
-/// snapshots. See `Sources/CyclopMediaHelper/helper.m` for why perl is the host.
+/// snapshots. See `Sources/KryloMediaHelper/helper.m` for why perl is the host.
 @MainActor
 final class NowPlayingFeed {
     struct Snapshot {
@@ -72,7 +72,7 @@ final class NowPlayingFeed {
     private static let closedRouteRetry: TimeInterval = 600
 
     private var helperPath: String? {
-        Bundle.main.path(forResource: "libcyclopmedia", ofType: "dylib")
+        Bundle.main.path(forResource: "libkrylomedia", ofType: "dylib")
     }
 
     // MARK: - Lifecycle

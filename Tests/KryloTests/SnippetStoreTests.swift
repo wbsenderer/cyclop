@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import Cyclop
+@testable import Krylo
 
 /// Тесты на `SnippetStore` — разбор `snippets.json`, дедупликация и порядок.
 ///

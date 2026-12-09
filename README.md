@@ -212,7 +212,7 @@ costs — eighteen notes on decisions the code does not show:
 ## Layout
 
 ```
-Sources/Cyclop
+Sources/Krylo
 ├── main.swift                 entry point, .accessory
 ├── App/
 │   ├── AppDelegate.swift      menu bar icon, launch at login
@@ -247,7 +247,7 @@ Sources/Cyclop
 │   └── CalendarStore.swift    EventKit: next meetings and the call link
 └── UI/                        NotchShape, tab panes, theme
 
-Sources/CyclopMediaHelper
+Sources/KryloMediaHelper
 └── helper.m                   dylib for /usr/bin/perl: MediaRemote -> JSON
 ```
 

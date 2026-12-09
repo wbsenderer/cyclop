@@ -239,11 +239,11 @@ mouseDown раньше SwiftUI.
 Обход не требует ни отключения SIP, ни настроек в браузере. `/usr/bin/perl` —
 платформенный бинарник Apple (`Platform identifier=16`), которому демон доверяет,
 и подписан он без library validation, то есть может загрузить чужую библиотеку.
-`Sources/CyclopMediaHelper/helper.m` компилируется в `libcyclopmedia.dylib`,
+`Sources/KryloMediaHelper/helper.m` компилируется в `libkrylomedia.dylib`,
 загружается в perl через `DynaLoader` и оттуда получает полный ответ демона:
 
 ```
-$ perl -e 'use DynaLoader; DynaLoader::dl_load_file($ARGV[0], 0x01); sleep 4' libcyclopmedia.dylib
+$ perl -e 'use DynaLoader; DynaLoader::dl_load_file($ARGV[0], 0x01); sleep 4' libkrylomedia.dylib
 14 ключей: Title=Sen, Artist=Yerbol Narimanuly, Album=Sen,
            Duration=202.39, ElapsedTime=131.23, ArtworkData=<10681 байт JPEG>
 ```
