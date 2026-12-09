@@ -192,3 +192,5 @@
 "Too long for a QR code" = "Слишком длинно для QR-кода";
 "Turns the copied link into a code for your phone" = "Ссылка из буфера — в код для телефона";
 "full in %@" = "до полной %@";
+"Clear Script" = "Очистить текст";
+"Click again to clear" = "Нажми ещё раз, чтобы очистить";
