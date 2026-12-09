@@ -52,6 +52,7 @@ struct SettingsPane: View {
                         )
                     )
                     companionRow
+                    companionAlwaysRow
                     glowRow
                     glowSlider(
                         symbol: "metronome",
@@ -448,6 +449,19 @@ struct SettingsPane: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 28)
+    }
+
+    /// Only for the penguin and the GIF: a cover needs music to exist.
+    private var companionAlwaysRow: some View {
+        let available = config.liveActivity
+            && (NotchCompanion(rawValue: config.notchCompanion) ?? .cover) != .cover
+        return toggleRow(
+            symbol: "infinity",
+            title: localized("Keep It There Without Music"),
+            isOn: Binding(get: { config.companionAlways }, set: { config.companionAlways = $0 })
+        )
+        .disabled(!available)
+        .opacity(available ? 1 : 0.4)
     }
 
     /// Light around the widened notch while music plays.

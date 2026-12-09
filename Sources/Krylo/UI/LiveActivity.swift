@@ -35,9 +35,9 @@ struct LiveActivityView: View {
 
     /// What the wings are about, most urgent first: a countdown that has just
     /// rung outranks one still running, which outranks the stopwatch, which
-    /// outranks the music.
+    /// outranks the music, which outranks the companion kept on for company.
     private enum Content: Equatable {
-        case finished, countdown, stopwatch, music
+        case finished, countdown, stopwatch, music, idle
     }
 
     private var content: Content? {
@@ -45,7 +45,21 @@ struct LiveActivityView: View {
         if timers.isCountdownRunning { return .countdown }
         if timers.isStopwatchRunning { return .stopwatch }
         if media.track != nil && media.isPlaying { return .music }
+        if keepsCompanion { return .idle }
         return nil
+    }
+
+    /// The penguin or the GIF stays out with no music on. Not the cover: with
+    /// nothing playing there is no cover to show.
+    private var keepsCompanion: Bool {
+        config.companionAlways
+            && (NotchCompanion(rawValue: config.notchCompanion) ?? .cover) != .cover
+    }
+
+    /// Whether the penguin moves: always while it is out on its own, with the
+    /// music otherwise.
+    private var dancing: Bool {
+        shown && (content == .idle || media.isPlaying)
     }
 
     private var wantsShow: Bool {
@@ -62,6 +76,9 @@ struct LiveActivityView: View {
             return max(square, timers.remaining() >= 3600 ? 66 : 52)
         case .stopwatch:
             return max(square, timers.elapsed() >= 3600 ? 66 : 52)
+        case .idle:
+            // Room for the clock on the right.
+            return max(square, 50)
         case .music, nil:
             return square
         }
@@ -145,7 +162,7 @@ struct LiveActivityView: View {
             Image(systemName: "stopwatch")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.green)
-        case .music, nil:
+        case .music, .idle, nil:
             companion
         }
     }
@@ -157,10 +174,10 @@ struct LiveActivityView: View {
         let side = max(12, notchSize.height - 10)
         switch NotchCompanion(rawValue: config.notchCompanion) ?? .cover {
         case .penguin:
-            DancingPenguin(look: .flat, isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
+            DancingPenguin(look: .flat, isPlaying: dancing, bpm: config.glowSpeed)
                 .frame(width: side + 2, height: side + 2)
         case .penguin3D:
-            DancingPenguin(look: .shaded, isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
+            DancingPenguin(look: .shaded, isPlaying: dancing, bpm: config.glowSpeed)
                 .frame(width: side + 2, height: side + 2)
         case .gif:
             if let url = NotchGIF.file {
@@ -195,6 +212,16 @@ struct LiveActivityView: View {
                 Text(verbatim: TimerStore.clock(timers.elapsed(at: context.date)))
                     .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
                     .foregroundStyle(Color.green)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        case .idle:
+            // A clock, so the wing on the right is not just black. Ticks once
+            // a minute, on the minute.
+            TimelineView(.everyMinute) { context in
+                Text(context.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                    .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.white.opacity(0.85))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
