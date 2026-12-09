@@ -140,3 +140,13 @@
 "Keyboard and trackpad are locked" = "Клавиатура и трекпад заблокированы";
 "Hold Esc or − for %d s" = "Держи Esc или − %d с";
 "Unlocks by itself in %d s" = "Само снимется через %d с";
+
+/* Фон панели */
+"Background" = "Фон";
+"Black" = "Чёрный";
+"From Album Cover" = "Из обложки";
+"Aurora" = "Аврора";
+"Ocean" = "Океан";
+"Sunset" = "Закат";
+"Forest" = "Лес";
+"Graphite" = "Графит";

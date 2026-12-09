@@ -33,6 +33,7 @@ final class ConfigStore: ObservableObject {
         var hiddenTabs: [String] = []
         var fullSizeDrawnNotch = false
         var openDelay: Double = 0.2
+        var panelBackground = "black"
 
         init() {}
 
@@ -51,6 +52,7 @@ final class ConfigStore: ObservableObject {
             hiddenTabs = try c.decodeIfPresent([String].self, forKey: .hiddenTabs) ?? d.hiddenTabs
             fullSizeDrawnNotch = try c.decodeIfPresent(Bool.self, forKey: .fullSizeDrawnNotch) ?? d.fullSizeDrawnNotch
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
+            panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
         }
     }
 
@@ -116,6 +118,18 @@ final class ConfigStore: ObservableObject {
     var openDelay: Double {
         get { min(max(value.openDelay, Self.openDelayRange.lowerBound), Self.openDelayRange.upperBound) }
         set { value.openDelay = newValue; persist() }
+    }
+
+    /// `PanelBackgroundStyle.rawValue`. Kept as a string for the same reason
+    /// as `hiddenTabs`. The only setting here that a view draws straight from,
+    /// so it announces its own change — the rest are copied into `@State`.
+    var panelBackground: String {
+        get { value.panelBackground }
+        set {
+            objectWillChange.send()
+            value.panelBackground = newValue
+            persist()
+        }
     }
 
     /// What the slider offers, and so all `openDelay` can be.

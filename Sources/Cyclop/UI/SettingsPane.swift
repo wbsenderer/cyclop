@@ -41,6 +41,10 @@ struct SettingsPane: View {
                     openDelayRow
                 }
 
+                section(localized("Background")) {
+                    backgroundRow
+                }
+
                 // The rail is for what gets a glance between other things.
                 // A tab used once a month is not banned from it, but it lives
                 // there only as long as whoever never uses it can take it off —
@@ -296,6 +300,36 @@ struct SettingsPane: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 26)
+    }
+
+    /// One swatch per style; the name of the chosen one sits on the left, so
+    /// the row reads as a setting and not as a palette.
+    private var backgroundRow: some View {
+        let current = PanelBackgroundStyle(rawValue: config.panelBackground) ?? .black
+        return HStack(spacing: 8) {
+            Image(systemName: "paintpalette")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(current.title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Spacer(minLength: 8)
+            HStack(spacing: 2) {
+                ForEach(PanelBackgroundStyle.allCases) { style in
+                    Button {
+                        config.panelBackground = style.rawValue
+                    } label: {
+                        PanelBackgroundSwatch(style: style, selected: style == current)
+                    }
+                    .buttonStyle(.plain)
+                    .help(style.title)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 30)
     }
 
     /// A slider, like the teleprompter's speed: the right wait is found by

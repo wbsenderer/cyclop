@@ -48,6 +48,20 @@ struct NotchContentView: View {
                 bottomRadius: isOpen ? Theme.openBottomRadius : Theme.collapsedBottomRadius
             )
             .fill(paintsShape ? Color.black : Color.clear)
+            .overlay {
+                // Only open: folded, the panel is the notch and stays black.
+                if isOpen && paintsShape {
+                    PanelBackgroundView(
+                        media: vm.media,
+                        blackStrip: panel.geometry.collapsedSize.height
+                    )
+                    .clipShape(NotchShape(
+                        topRadius: topRadius,
+                        bottomRadius: Theme.openBottomRadius
+                    ))
+                    .transition(.opacity)
+                }
+            }
             .frame(width: size.width + 2 * topRadius, height: size.height)
             .shadow(color: .black.opacity(isOpen ? 0.5 : 0), radius: 18, y: 8)
 
