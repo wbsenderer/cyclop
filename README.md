@@ -2,283 +2,220 @@
 
 *English · [Русский](README.ru.md)*
 
-> **Krylo is a fork of [Cyclop](https://github.com/akalikbergenov/cyclop) by
-> akalikbergenov, renamed, modified and extended by prspkn.** The original
-> text below still calls the app Cyclop. The original MIT license
-> and the author's copyright are kept — see [LICENSE](LICENSE).
->
-> Changed and added:
-> - **New name and icon** — Krylo, a feather, which is also the default menu
->   bar icon. On first launch settings, notes, snippets and screenshots move
->   over from the Cyclop folders by themselves.
-> - **Panel background** — black, colours from the current album cover, or
->   gradient presets (Aurora, Ocean, Sunset, Forest, Graphite).
-> - **Menu bar icon** — pick a symbol or use your own picture.
-> - **Music and timer in the folded notch** — the notch widens to show the
->   cover with an equalizer in its colour, or the timer / stopwatch.
-> - **Timer tab** — countdown with presets, stopwatch with laps.
-> - **System tab** — CPU, memory, network, battery and the heaviest processes.
-> - **Utilities** — text from screen (offline, uk/ru/en), colour picker, QR
->   code from the clipboard.
-> - **Teleprompter** — one-button clear, edges fade to transparent instead of
->   black bands.
-
 The MacBook notch as a working tool. A native SwiftUI/AppKit app: invisible at
-rest, and on hover it unfolds downwards into a panel with a player, a shelf for
-files, clipboard history and your next meetings.
+rest, it unfolds on hover into a panel with a player, a file shelf, the
+clipboard, the calendar, a timer and small tools. While music plays, the
+folded notch widens to show the cover and an equalizer.
 
-[![build](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml/badge.svg)](https://github.com/akalikbergenov/cyclop/actions/workflows/build.yml)
-[![Buy Me a Coffee](https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=flat-square&labelColor=000000)](https://buymeacoffee.com/akalikbergenov)
+> **Krylo is a fork of [Cyclop](https://github.com/akalikbergenov/cyclop) by
+> akalikbergenov, renamed, modified and extended by prspkn.** The foundation
+> — the panel, shelf, clipboard, snippets, translation, currency, notes,
+> teleprompter and the way Now Playing is read — is the original author's
+> work. The MIT licence and his copyright are kept — see [LICENSE](LICENSE).
 
-![The Cyclop panel](docs/panel.png)
-
-**[Download the latest version](https://github.com/akalikbergenov/cyclop/releases/latest)** —
-macOS 15 or newer. Signed and notarised, so it opens on the first try.
+![The panel (screenshot from the original Cyclop)](docs/panel.png)
 
 ```
-0.0 % CPU at rest  ·  ≈40 MB + 14 MB helper  ·  3.7 MB bundle  ·  nothing asked at launch
+0 % CPU at rest  ·  ≈40 MB + 14 MB helper  ·  no analytics, no auto-update
 ```
-
-The track in the screenshot is playing in a browser tab — Cyclop reads it from
-macOS itself, with no permissions and nothing to configure in the browser. How
-that works is below.
 
 ## What it does
 
 | Tab | What it does |
 |---|---|
-| **Music** | Artwork, track, artist, a scrubber that seeks, prev / play-pause / next. The source is **anything**: a player, a browser tab, any app macOS itself can see |
-| **Shelf** | Drag files into the notch and they stay there until needed; drag a card out and the file goes wherever it is dropped. A click selects a card, ⌘-click selects several, and then the whole group is dragged. A screenshot taken to the clipboard is saved as a file and lands here too — including one taken on an iPhone, if you copy it there |
-| **Clipboard** | The last 40 copies; a click puts an entry back on the clipboard |
-| **Snippets** | A hand-kept list of what you are tired of retyping: an address, a phone number, an email. Added with a button in the panel, removed with the cross on a card; a click puts the text on the clipboard. The same list lives in `~/Library/Application Support/Cyclop/snippets.json` and can be edited there instead |
-| **Calendar** | The next meeting a week ahead: how long until it starts and a button that joins the call — Zoom, Meet, Teams and others. The rest of the meetings as a list |
-| **Translate** | Type on the left, the translation appears on the right — by itself, offline, using macOS's own facilities. English goes to Russian, Russian to English; the direction comes from the script the text is written in. macOS does not preinstall language packs, so the first time you have to download one: System Settings → General → Language & Region → "Translation Languages…" |
-| **Currency** | An amount on one side, the other currency on the other; type into either. Rates are the one thing in Cyclop that comes over the network — a public table of daily rates, fetched once an hour, and only while the tab is on |
-| **Teleprompter** | A script that scrolls under the camera at a speed you set. The notch is the one place on the screen a teleprompter belongs: reading happens right beside the lens, so on the recording the eyes stay on the camera instead of travelling to a window below it. The panel holds itself open while the text is moving — reading a script means not touching the trackpad |
-| **Notes** | Scratch, on the right rail of icons: jot something down, come back, delete it or carry it off through the clipboard. Hovering lands with the caret ready; blank notes sweep themselves out |
+| **Music** | Artwork, track, artist, a scrubber that seeks, prev / play-pause / next. The source is **anything** macOS itself can see: a player, a browser tab, any app |
+| **Shelf** | Drag files into the notch and they stay until needed; drag a card out and the file goes wherever it is dropped. A screenshot taken to the clipboard is saved as a file and lands here too |
+| **Clipboard** | The last 40 copies, in memory only; a click puts one back. Password managers' entries are never kept |
+| **Snippets** | Your own list of things you are tired of typing. A click copies one. Kept in `snippets.json`, editable by hand |
+| **Calendar** | The next meeting with a countdown and a join button (Meet, Zoom, Teams and others). On the right, the whole of today (past ones dimmed, the current one marked) and the week ahead, by day. An account switcher (every Google account, iCloud, …) with names of your own, a calendar picker and a refresh button |
+| **Translate** | Type on the left, the translation appears on the right — offline, using macOS. Direction from the script: Russian ↔ English |
+| **Currency** | An amount on one side, another currency on the other; daily rates over the network, hourly and only while the tab is on |
+| **Notes** | Scratch notes: jot down, come back, delete; blank ones sweep themselves out |
+| **Timer** | Countdown with 1–60 min presets and ±1 min, stopwatch with laps. A running countdown shows in the folded notch; a finished one rings three times and shows a bell |
+| **System** | CPU with a one-minute graph, memory, network speed, battery and time left, the four heaviest processes. Sampled only while the tab is open |
+| **Teleprompter** | A script scrolling under the camera at the speed you set, so the recording looks into the lens. One-button clear |
+| **Utilities** | Keyboard and trackpad lock for wiping; **text from screen** (select an area, its text lands on the clipboard; offline, uk/ru/en); **colour picker** (HEX of any pixel); **QR from the clipboard** (a link opens on the phone, plain text opens a page with a Copy button) |
 
-The panel opens when the pointer reaches the notch and collapses when it leaves.
-Tabs switch on hover as well — but only if the pointer has come to rest on the
-icon: one passing through switches nothing. During a file drag the panel opens by
-itself and goes straight to the shelf. The menu bar icon toggles the panel,
-hides every tab's contents at once, and quits. The icon itself can be
-removed — ⌘-drag it off the bar, or flip the switch in Settings — and
-relaunching Cyclop brings it back.
+**The folded notch.** While music plays the notch widens: on the left the
+cover, a dancing penguin (flat or 3D) or a GIF of your own, on the right an
+equalizer in the cover's colour. Around it, a pulsing glow — the cover's
+colour, a rainbow or a random one, with its own speed and strength. A running
+timer or stopwatch takes the wings instead of the music. It is drawing only:
+clicks on menu bar items next to the notch go through as usual.
 
-Any tab can be switched off in **Settings → Show in Panel**. Off means two
-things: the icon leaves the rail, and the tab's background work stops with
-it — the clipboard poll, the calendar watch, the Now Playing helper, the
-rate fetch. The rail is for what gets a glance between other things; a mode
-used once a month may live there, but only as long as the people who never
-use it can take it off.
+**Appearance.** Panel background — black, the cover's colours or gradients
+(Aurora, Ocean, Sunset, Forest, Graphite). Menu bar icon — the feather,
+another symbol, or a picture of your own.
+
+Any tab can be switched off in **Settings → Show in Panel**, and its
+background work stops with it.
 
 ## Requirements
 
-- macOS 15 or newer (the Translate tab runs on Translation.framework)
-- Swift 6 toolchain (the full Xcode is not needed, Command Line Tools are enough)
+- macOS 15 or later
+- Swift 6 (Command Line Tools are enough: `xcode-select --install`)
 
-The app works on Macs without a notch too: the panel then treats a 180 × 24 pt
-area at the top centre of the screen as one.
+Macs without a notch work too: the app draws one at the centre of the top edge.
 
 ## Building
 
 ```bash
-git clone https://github.com/akalikbergenov/cyclop.git
-cd cyclop
-./Scripts/bundle.sh          # swift build + assemble the .app + ad-hoc sign
-open build/Cyclop.app
+git clone https://github.com/wbsenderer/krylo.git
+cd krylo
+./Scripts/bundle.sh
+mv build/Krylo.app /Applications/ && open /Applications/Krylo.app
 ```
 
-The icon is generated in code, with no graphics editor involved:
+Update and rebuild:
 
 ```bash
-./Scripts/make-icon.sh   # Resources/AppIcon.svg → AppIcon.icns
+cd ~/krylo && git pull && pkill -x Krylo; ./Scripts/bundle.sh && rm -rf /Applications/Krylo.app && mv build/Krylo.app /Applications/ && open /Applications/Krylo.app
 ```
 
-## Installation
+### A stable signature (once)
 
-Open `Cyclop-<version>.dmg` and drag the app into Applications. It opens on
-the first try: since 0.8.0 the image is signed with a Developer ID and
-notarised by Apple, so there is nothing to allow and nothing to type.
+Without one, every build is signed afresh and macOS treats it as a new app:
+Screen Recording, Accessibility and Calendar have to be granted again. A
+personal code-signing certificate named `Krylo Local` fixes that —
+`bundle.sh` finds it by itself and says `signing with the local certificate`.
 
-Updating works the same way: open the new image and replace the app. Coming
-from a version before 0.8.0, macOS may ask for the calendar permission once
-more — the app's signature changed, and that is what the permission was tied
-to. The version is the first line of the menu bar menu.
-
-A build from source (`Scripts/bundle.sh`) is ad-hoc signed and is not
-notarised, so on any Mac but the one that built it the first launch goes
-through **System Settings → Privacy & Security → "Open Anyway"**. Releases do
-not have this step.
-
-Releases come often, and a star does not announce them — it is a bookmark, not a
-subscription. To hear about updates: the **Watch** button at the top right →
-**Custom** → tick **Releases**. Only releases will arrive, no issues or pushes.
-
-### Building the image yourself
+In Keychain Access: Keychain Access menu → Certificate Assistant → Create a
+Certificate… → name `Krylo Local`, Self Signed Root, Code Signing. Or in
+Terminal:
 
 ```bash
-./Scripts/dmg.sh
+cd /tmp && printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=Krylo Local\n[ext]\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\nbasicConstraints=critical,CA:false\n' > krylo.cnf \
+&& /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout krylo.key -out krylo.crt -config krylo.cnf -extensions ext \
+&& /usr/bin/openssl pkcs12 -export -inkey krylo.key -in krylo.crt -name "Krylo Local" -out krylo.p12 -passout pass:krylo \
+&& security import krylo.p12 -k ~/Library/Keychains/login.keychain-db -P krylo -T /usr/bin/codesign; \
+rm -f krylo.key krylo.crt krylo.p12 krylo.cnf
 ```
 
-Puts `build/Cyclop-<version>.dmg` next to the app, with an `/Applications`
-shortcut inside. The version number comes from `Scripts/version`.
+It is free and lasts ten years. `CSSMERR_TP_NOT_TRUSTED` next to it is
+expected: the certificate is your own, not Apple's.
 
-### Cutting a release
+The app icon is `Resources/AppIcon.svg`; after editing it run
+`./Scripts/make-icon.sh`.
+
+## Giving it to someone else
 
 ```bash
-./Scripts/release.sh
+ditto -c -k --keepParent /Applications/Krylo.app ~/Desktop/Krylo.zip
 ```
 
-Builds the image, tags `v<version>` and creates a GitHub release with the `.dmg`
-attached. The notes are two parts: a few lines written by hand, kept in
-`docs/releases/<version>.md`, followed by the commit list GitHub assembles. The
-script refuses to run without the hand-written part — a list of commits answers
-"what changed in the code", while whoever arrives is asking "what does this give
-me", and no generator turns the first answer into the second.
+Send the archive any way you like. On the other Mac: unzip, drag to
+Applications, open — macOS says it cannot verify the developer — then
+**System Settings → Privacy & Security → Open Anyway**. Once only: the app is
+not notarised by Apple (that needs a paid Developer ID). Fallback:
+`xattr -dr com.apple.quarantine /Applications/Krylo.app`.
 
-The number is written in **one place**, `Scripts/version`. From there it goes
-into the app's `Info.plist`, into the image name and into the tag, so they cannot
-drift apart. The script also refuses to run on a dirty tree, on unpushed commits,
-or when the tag already exists.
+There is no auto-update. A new version is a new archive replacing the app in
+Applications; settings, notes and permissions survive. The version number is
+the first line of the menu bar menu and lives in `Scripts/version`.
 
-Built images live on the [releases page](https://github.com/akalikbergenov/cyclop/releases) —
-that is the link to hand to people instead of a file.
+The original author's scripts for signed, notarised releases
+(`Scripts/dmg.sh`, `Scripts/release.sh`, `docs/signing.md`) are still here and
+work with a Developer ID certificate.
 
 ## Permissions
 
-**Nothing at launch, and nothing until you press the button that needs it.**
-That is the promise, and it is narrower than "no permissions": Cyclop asks for
-two, each one only when a tab that cannot work without it is used.
+Each one only when its feature is used:
 
-**Calendar**, for the Calendar tab. The system dialog appears neither at launch
-nor when the tab is opened, but on an explicit press of a button on a screen
-that explains why.
+- **Calendar** — the Calendar tab, on a button press after an explanation.
+- **Screen Recording** — text from screen.
+- **Accessibility** — the keyboard lock.
+- **Files in Downloads, Documents, Desktop** — previews of such files on the shelf.
 
-**Accessibility**, for the keyboard lock in Utilities. This one is heavier than
-the first and deserves to be named plainly: it is the permission that lets an
-app see and swallow every key press in the system, and nothing less can stop
-keys from reaching macOS while you wipe them. Same terms — an explicit press
-after an explanation — and switching the tab off in Settings means it is never
-asked for.
+Until then the app runs with none.
 
-Use neither tab and the app stays without permissions entirely. Nothing is asked
-for at launch in any case, and nothing needs configuring in the browser. The
-pointer position is read through `NSEvent.mouseLocation`, the clipboard through
-the public `NSPasteboard`, Now Playing through a helper (see below).
+## Network and data
 
-A file put on the shelf from Downloads, Documents or the Desktop is the one thing
-macOS asks about separately, and it asks when the shelf is opened, not at launch.
-Refusing breaks nothing: the card stays, just without a preview.
+Krylo goes online in three cases:
 
-The fallback path, if the main one ever stops working, would need more:
-Automation for Apple Music and Spotify, and Accessibility for the media keys —
-the same Accessibility as above.
+- **Currency rates** — a public table of daily rates, while the tab is on.
+- **Spotify covers** — when the player itself did not provide one.
+- **QR codes of plain text** — the phone opens `wbsenderer.github.io/krylo`
+  (the `gh-pages` branch). The text travels after `#` in the address, which
+  browsers never send to the server, and the page wipes it from the address
+  as soon as it opens.
+
+No analytics, telemetry or auto-update.
+
+Data stays local:
+
+- `~/Library/Application Support/Krylo/` — `config.json` (settings),
+  `snippets.json`, `notes.json`, your own icon and GIF;
+- `~/Pictures/Krylo/` — clipboard screenshots. Never deleted automatically:
+  Settings → Clear Screenshots Folder, or switch off saving them.
+
+On the first launch after the rename, Cyclop's folders and settings move over
+to Krylo by themselves.
 
 ## How it works
 
-Why the window is shaped the way it is, why the pointer is polled on a
-timer, why Now Playing lives inside `/usr/bin/perl`, what sitting idle
-costs — eighteen notes on decisions the code does not show:
-**[docs/architecture.md](docs/architecture.md)**.
+Why the window is shaped the way it is, why the pointer is polled, why Now
+Playing is read from inside `/usr/bin/perl`, what idling costs — the original
+author's notes: **[docs/architecture.md](docs/architecture.md)** (where the app
+is still called Cyclop).
 
 ## Limitations
 
-- Now Playing rests on a private framework and on `/usr/bin/perl` remaining a
-  platform binary without library validation. Apple can close this in any update
-  — the Music and Spotify fallback takes over then. For the same reason the app
-  is unfit for the App Store.
-- Apple has deprecated the scripting runtimes (perl among them) and will remove
-  them from the system one day. The helper survives exactly until that moment.
-- The shelf references files rather than copying them: move the original and the
-  card disappears on the next launch. The exception is clipboard screenshots,
-  which are saved into `~/Pictures/Cyclop` and are never deleted automatically,
-  even when the card leaves the shelf. Only the user clears that folder: the
-  “Clear Screenshots Folder” in Settings sends its contents to the Trash —
-  a hand too, not a schedule.
-- Entries typed `org.nspasteboard.ConcealedType` (password managers) never enter
-  the clipboard history.
-- The join button appears only if the call link is in the event itself — in the
-  location field, the notes or the URL. Meet, Zoom, Teams, Webex, Whereby, Jitsi,
-  Telemost and Discord are recognised.
-- A screenshot from the iPhone arrives through Universal Clipboard, so it needs
-  what that needs: one Apple ID, Bluetooth and Wi-Fi on, Handoff enabled and the
-  devices near each other. And it overwrites the clipboard on the Mac — what was
-  overwritten stays in the Clipboard tab one click away.
-- macOS does not preinstall translation languages — the first time, the pack has
-  to be downloaded through System Settings; the panel says so and opens the right
-  screen.
+- Now Playing rests on a private framework and on `/usr/bin/perl` being a
+  platform binary without library validation. Apple may close that in any
+  macOS update — the fallback through Music and Spotify then takes over. For
+  the same reason the app cannot go to the App Store.
+- The shelf points at files rather than copying them; a moved original drops
+  off the shelf on the next launch. Clipboard screenshots are the exception,
+  copied to `~/Pictures/Krylo`.
+- The join button appears only if the call link is in the event itself.
+- macOS does not always pass on a renamed calendar account — name it in Krylo
+  instead, under the gear on the Calendar tab.
+- The glow pulses at a set tempo, not to the actual sound: following the sound
+  would mean recording system audio all the time.
+- The GitHub Actions build runs on demand only: free Mac runners are rarely
+  available.
 
 ## Layout
 
 ```
 Sources/Krylo
-├── main.swift                 entry point, .accessory
+├── main.swift                    entry point; moving data over from Cyclop
 ├── App/
-│   ├── AppDelegate.swift      menu bar icon, launch at login
-│   └── Strings.swift          string lookup, current language
-├── Notch/
-│   ├── NotchGeometry.swift    notch size and every rect derived from it
-│   ├── NotchPanel.swift       the NSPanel above the menu bar
-│   ├── NotchRootView.swift    panel hit-testing + drag & drop destination
-│   ├── PointerWatcher.swift   pointer sampling: hover and click-through
-│   ├── PanelState.swift       one display's share: open, dragged onto, typing
-│   ├── NotchScreenPanel.swift the panel as it stands on one display
-│   └── NotchController.swift  one model, one panel per display
-├── Model/
-│   ├── NotchViewModel.swift
-│   └── PrivacyMode.swift      hiding contents: sections and reveals
+│   ├── AppDelegate.swift         menu bar icon, launch at login
+│   ├── MenuBarIcon.swift         feather, symbols or a picture of your own
+│   ├── Migration.swift           once: Cyclop's folders and settings → Krylo
+│   └── Strings.swift             string lookup, current language
+├── Notch/                        the window over the notch, geometry, pointer, screens
+├── Model/                        tabs, privacy mode
 ├── Services/
-│   ├── MediaController.swift  picks the Now Playing source
-│   ├── NowPlayingFeed.swift   runs the helper in perl, parses its stdout
-│   ├── PlayerBridge.swift     fallback: AppleScript + media keys
-│   ├── ShelfStore.swift
-│   ├── ClipboardStore.swift
-│   ├── ScreenshotVault.swift  clipboard screenshots onto disk
-│   ├── SnippetStore.swift     snippets: reading and writing snippets.json
-│   ├── ConfigStore.swift      settings: reading and writing config.json
-│   ├── Support.swift          ~/Library/Application Support/Cyclop
-│   ├── DebouncedWrite.swift   writes to disk no more often than needed
-│   ├── NoteStore.swift        scratch notes: notes.json
-│   ├── Translator.swift       Translation.framework, direction by script
-│   ├── CurrencyStore.swift    rates over the network, the one tab that has any
-│   ├── TeleprompterStore.swift the script and where reading it has got to
-│   ├── ScreenshotFolderWatcher.swift  screenshots saved to disk, onto the shelf
-│   └── CalendarStore.swift    EventKit: next meetings and the call link
-└── UI/                        NotchShape, tab panes, theme
+│   ├── MediaController.swift, NowPlayingFeed.swift, PlayerBridge.swift
+│   ├── ShelfStore.swift, ClipboardStore.swift, ScreenshotVault.swift
+│   ├── SnippetStore.swift, NoteStore.swift, ConfigStore.swift
+│   ├── CalendarStore.swift       meetings, accounts and their names
+│   ├── TimerStore.swift          countdown and stopwatch
+│   ├── SystemMonitor.swift       CPU, memory, network, battery, processes
+│   ├── ScreenTools.swift         text from screen, colour picker, QR
+│   └── Translator.swift, CurrencyStore.swift, TeleprompterStore.swift, …
+└── UI/
+    ├── NotchContentView.swift, SettingsPane.swift, the tab panes
+    ├── PanelBackground.swift     panel background and cover colours
+    ├── LiveActivity.swift        the widened notch and the glow
+    └── NotchCompanion.swift      the penguins and the GIF
 
-Sources/KryloMediaHelper
-└── helper.m                   dylib for /usr/bin/perl: MediaRemote -> JSON
+Sources/KryloMediaHelper/helper.m dylib for /usr/bin/perl: MediaRemote → JSON
 ```
 
-## Contributing
+## The original author
 
-The rules are short and live in [CONTRIBUTING.md](CONTRIBUTING.md): what gets
-taken, what does not, and what to check before sending. The main one is that
-the app works without macOS permissions and without the network, and a change
-that alters this is a separate conversation.
+[Cyclop](https://github.com/akalikbergenov/cyclop) was made by akalikbergenov.
+Support him: **[☕ Buy Me a Coffee](https://buymeacoffee.com/akalikbergenov)**.
+Contributors to the original: @DontTrustMexD, @a58becde, @ispy4you, @iFuzYs,
+@zhd-dm, @komekovars, @superkai-sdk1, @Ariet2003.
 
-What the app reads, what it keeps and where, where it goes on the network —
-[SECURITY.md](SECURITY.md). The channel for vulnerabilities is there too:
-private, no issue needed.
-
-## Thanks
-
-The app is free — no subscriptions, no ads, no data collection — and will stay
-that way. If it turned out useful and you feel like supporting it:
-
-**[☕ Buy Me a Coffee](https://buymeacoffee.com/akalikbergenov)**
-
-Special thanks to everyone who showed up in the first days and made the app
-better: [@DontTrustMexD](https://github.com/DontTrustMexD),
-[@a58becde](https://github.com/a58becde),
-[@ispy4you](https://github.com/ispy4you),
-[@iFuzYs](https://github.com/iFuzYs),
-[@zhd-dm](https://github.com/zhd-dm),
-[@komekovars](https://github.com/komekovars),
-[@superkai-sdk1](https://github.com/superkai-sdk1),
-[@Ariet2003](https://github.com/Ariet2003).
+[CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md) are the
+original project's rules and security notes.
 
 ## Licence
 
-MIT
+MIT — © 2026 akalikbergenov; Krylo's changes and additions — © 2026 prspkn.
+See [LICENSE](LICENSE).
