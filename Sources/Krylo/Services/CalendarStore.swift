@@ -134,6 +134,9 @@ final class CalendarStore: ObservableObject {
         access = Self.currentAccess()
         guard access == .granted else { return }
         observe()
+        // An account renamed in System Settings does not raise
+        // `EKEventStoreChanged`; asking on the way into the tab picks it up.
+        store.refreshSourcesIfNecessary()
         reload()
         if isActive { startTimer() }
     }
@@ -301,6 +304,19 @@ final class CalendarStore: ObservableObject {
     /// new answer by then.
     func setCalendarShown(_ shown: Bool, identifier: String) {
         CalendarVisibility.setShown(shown, for: identifier)
+        reload()
+    }
+
+    /// The refresh button: re-reads accounts and calendars from scratch.
+    ///
+    /// EventKit hands out what it cached when the store was opened, and a
+    /// renamed account, a calendar added on the phone a minute ago or a
+    /// subscription that just synced can sit behind that cache for a while.
+    /// `reset` drops it; nothing is lost, the panel never edits events.
+    func refreshAll() {
+        guard access == .granted else { return refreshAccess() }
+        store.refreshSourcesIfNecessary()
+        store.reset()
         reload()
     }
 

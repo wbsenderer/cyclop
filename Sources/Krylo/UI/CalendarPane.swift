@@ -16,6 +16,9 @@ struct CalendarPane: View {
     /// menu closes on the click that answers it — a view in the tab itself
     /// does not have that problem.
     @State private var showingCalendars = false
+    /// Spins the refresh arrow once per press, so the press visibly landed
+    /// even when nothing on screen changes.
+    @State private var refreshTurns = 0.0
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -44,9 +47,28 @@ struct CalendarPane: View {
                 }
             }
             if calendar.access == .granted {
-                calendarsToggle
+                HStack(spacing: 2) {
+                    if !showingCalendars { refreshButton }
+                    calendarsToggle
+                }
             }
         }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            calendar.refreshAll()
+            withAnimation(.easeInOut(duration: 0.6)) { refreshTurns += 1 }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 11.5))
+                .foregroundStyle(Theme.tertiary)
+                .rotationEffect(.degrees(refreshTurns * 360))
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(localized("Refresh Calendars"))
     }
 
     /// A gear while browsing the agenda; a filled "Done" pill while the list
@@ -123,8 +145,8 @@ struct CalendarPane: View {
                 accountChip(id: account.id, title: account.shortTitle, help: account.title)
             }
         }
-        // Clear of the gear in the pane's top-trailing corner.
-        .padding(.trailing, 30)
+        // Clear of the refresh arrow and the gear in the top-trailing corner.
+        .padding(.trailing, 54)
     }
 
     private func accountChip(id: String?, title: String, help: String?) -> some View {
@@ -228,9 +250,9 @@ struct CalendarPane: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 230, alignment: .leading)
-        // Clears the gear button sitting at the pane's own top-trailing
-        // corner (#36) — without this, its first row ran straight under it.
-        .padding(.trailing, 26)
+        // Clears the refresh arrow and the gear in the pane's top-trailing
+        // corner (#36) — without this, its first row ran straight under them.
+        .padding(.trailing, 50)
     }
 
     private func row(_ meeting: CalendarStore.Meeting) -> some View {
