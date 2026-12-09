@@ -44,7 +44,7 @@ struct UtilitiesPane: View {
                 }
             }
             if let qr = tools.qr {
-                qrSheet(image: qr.image, text: qr.text)
+                qrSheet(image: qr.image, text: qr.text, isLink: qr.isLink)
                     .transition(.opacity)
             }
         }
@@ -129,7 +129,7 @@ struct UtilitiesPane: View {
         .disabled(tools.busy != nil)
     }
 
-    private func qrSheet(image: NSImage, text: String) -> some View {
+    private func qrSheet(image: NSImage, text: String, isLink: Bool) -> some View {
         HStack(spacing: 16) {
             Image(nsImage: image)
                 .interpolation(.none)
@@ -144,10 +144,15 @@ struct UtilitiesPane: View {
                 Text(localized("Point your phone's camera at the code"))
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white)
+                Text(isLink
+                     ? localized("The phone opens the link")
+                     : localized("The phone opens a page with a Copy button"))
+                    .font(.system(size: 10.5, weight: .medium))
+                    .foregroundStyle(Theme.secondary)
                 Text(verbatim: text)
                     .font(.system(size: 10.5))
                     .foregroundStyle(Theme.tertiary)
-                    .lineLimit(3)
+                    .lineLimit(2)
                     .truncationMode(.middle)
                 Button {
                     tools.closeQR()
