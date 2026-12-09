@@ -3,6 +3,14 @@ import SwiftUI
 struct CalendarPane: View {
     @ObservedObject var calendar: CalendarStore
     @ObservedObject var privacy: PrivacyMode
+    /// Only the account names under the gear type; the agenda never does.
+    @Binding var wantsKeyboard: Bool
+
+    @FocusState private var focusedAccount: String?
+    /// Names being typed, committed on Return, on leaving the field and on
+    /// Done — not per keystroke: each commit reloads the store, and a reload
+    /// under a field mid-word would take the caret with it.
+    @State private var aliasDrafts: [String: String] = [:]
 
     /// One cover for the whole tab rather than one per meeting: the agenda is a
     /// dense list of short rows, and a column of eyes in it would be louder
@@ -16,6 +24,9 @@ struct CalendarPane: View {
     /// menu closes on the click that answers it — a view in the tab itself
     /// does not have that problem.
     @State private var showingCalendars = false
+    /// Spins the refresh arrow once per press, so the press visibly landed
+    /// even when nothing on screen changes.
+    @State private var refreshTurns = 0.0
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -28,17 +39,44 @@ struct CalendarPane: View {
                 case .granted:
                     if showingCalendars {
                         calendarsList
-                    } else if let next = calendar.next {
-                        agenda(next: next)
                     } else {
-                        emptyState
+                        VStack(alignment: .leading, spacing: 8) {
+                            // Only worth a row when there is a choice to make.
+                            if calendar.accounts.count > 1 {
+                                accountBar
+                            }
+                            if let next = calendar.next {
+                                agenda(next: next)
+                            } else {
+                                emptyState
+                            }
+                        }
                     }
                 }
             }
             if calendar.access == .granted {
-                calendarsToggle
+                HStack(spacing: 2) {
+                    if !showingCalendars { refreshButton }
+                    calendarsToggle
+                }
             }
         }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            calendar.refreshAll()
+            withAnimation(.easeInOut(duration: 0.6)) { refreshTurns += 1 }
+        } label: {
+            Image(systemName: "arrow.clockwise")
+                .font(.system(size: 11.5))
+                .foregroundStyle(Theme.tertiary)
+                .rotationEffect(.degrees(refreshTurns * 360))
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(localized("Refresh Calendars"))
     }
 
     /// A gear while browsing the agenda; a filled "Done" pill while the list
@@ -46,6 +84,11 @@ struct CalendarPane: View {
     /// dismissing a popup — even though every tap already applied on its own.
     private var calendarsToggle: some View {
         Button {
+            if showingCalendars {
+                commitAliases()
+                focusedAccount = nil
+                wantsKeyboard = false
+            }
             showingCalendars.toggle()
         } label: {
             if showingCalendars {
@@ -79,6 +122,9 @@ struct CalendarPane: View {
                 .padding(.trailing, 60)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    if !calendar.accounts.isEmpty {
+                        accountNames
+                    }
                     ForEach(calendar.calendarOptions) { option in
                         Button {
                             calendar.setCalendarShown(!option.isShown, identifier: option.id)
@@ -102,6 +148,99 @@ struct CalendarPane: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .padding(.top, 4)
+    }
+
+    // MARK: - Accounts
+
+    /// A field per account: whatever is typed replaces the name on its chip.
+    private var accountNames: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(localized("Accounts").uppercased())
+                .font(.system(size: 9, weight: .semibold))
+                .tracking(0.5)
+                .foregroundStyle(Theme.tertiary)
+            ForEach(calendar.accounts) { account in
+                HStack(spacing: 8) {
+                    Image(systemName: "person.crop.circle")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.tertiary)
+                    TextField(
+                        account.systemTitle,
+                        text: Binding(
+                            get: { aliasDrafts[account.id] ?? calendar.alias(for: account.id) },
+                            set: { aliasDrafts[account.id] = $0 }
+                        )
+                    )
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.white)
+                    .focused($focusedAccount, equals: account.id)
+                    .onSubmit { commitAlias(account.id) }
+                    .padding(.horizontal, 8)
+                    .frame(height: 24)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Theme.surface)
+                    )
+                    .onTapGesture {
+                        wantsKeyboard = true
+                        focusedAccount = account.id
+                    }
+                }
+            }
+            Text(localized("Leave empty to use the name from macOS"))
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.tertiary)
+                .padding(.bottom, 4)
+        }
+        .padding(.trailing, 60)
+        .onChange(of: focusedAccount) { previous, _ in
+            if let previous { commitAlias(previous) }
+        }
+        .onChange(of: wantsKeyboard) { _, wants in
+            if !wants { focusedAccount = nil }
+        }
+    }
+
+    private func commitAlias(_ id: String) {
+        guard let draft = aliasDrafts[id] else { return }
+        calendar.setAlias(draft, for: id)
+        aliasDrafts[id] = nil
+    }
+
+    private func commitAliases() {
+        for id in aliasDrafts.keys { commitAlias(id) }
+    }
+
+    /// "All", then one chip per account. Narrowing here narrows everything the
+    /// tab shows, the countdown in the header included.
+    private var accountBar: some View {
+        HStack(spacing: 4) {
+            accountChip(id: nil, title: localized("All Accounts"), help: nil)
+            ForEach(calendar.accounts) { account in
+                accountChip(id: account.id, title: account.shortTitle, help: account.title)
+            }
+        }
+        // Clear of the refresh arrow and the gear in the top-trailing corner.
+        .padding(.trailing, 54)
+    }
+
+    private func accountChip(id: String?, title: String, help: String?) -> some View {
+        let selected = calendar.accountFilter == id
+        return Button {
+            calendar.accountFilter = id
+        } label: {
+            Text(verbatim: title)
+                .font(.system(size: 10.5, weight: .medium))
+                .lineLimit(1)
+                .foregroundStyle(selected ? Color.white : Theme.secondary)
+                .padding(.horizontal, 9)
+                .frame(height: 20)
+                .background(Capsule().fill(selected ? Theme.surfaceHover : Theme.surface))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(help ?? title)
     }
 
     // MARK: - Agenda
@@ -165,43 +304,102 @@ struct CalendarPane: View {
     /// only way in is switching to Calendar, and the whole point of an
     /// overlap is that two meetings are joinable right now, not just one.
     private var rest: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            ForEach(calendar.upcoming.prefix(4)) { meeting in
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(Color(meeting.calendarColor))
-                        .frame(width: 5, height: 5)
-                    Text(Self.clock.string(from: meeting.start))
-                        .font(.system(size: 10, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Theme.secondary)
-                        .frame(width: 34, alignment: .leading)
-                        .opacity(Foundation.Calendar.current.isDateInToday(meeting.start) ? 1 : 0.6)
-                    SpoilerText(
-                        text: meeting.title,
-                        hidden: hidden,
-                        font: .system(size: 10.5),
-                        color: Theme.tertiary,
-                        height: 11,
-                        seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
-                    )
-                    if meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
-                        Spacer(minLength: 4)
-                        joinButton(for: meeting)
+        ScrollView(showsIndicators: false) {
+            let groups = Self.byDay(calendar.agenda)
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(groups) { group in
+                    Text(verbatim: Self.dayTitle(group.day).uppercased())
+                        .font(.system(size: 9, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(Theme.tertiary)
+                        .padding(.top, group.id == groups.first?.id ? 0 : 6)
+                    ForEach(group.meetings) { meeting in
+                        row(meeting)
                     }
                 }
+                if calendar.agenda.count <= 1 {
+                    Text("No other meetings this week")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.tertiary)
+                        .padding(.top, 4)
+                }
             }
-            if calendar.upcoming.isEmpty {
-                Text("No other meetings this week")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.tertiary)
-            }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 230, alignment: .leading)
-        // Clears the gear button sitting at the pane's own top-trailing
-        // corner (#36) — without this, its first row ran straight under it.
-        .padding(.trailing, 26)
+        // Clears the refresh arrow and the gear in the pane's top-trailing
+        // corner (#36) — without this, its first row ran straight under them.
+        .padding(.trailing, 50)
     }
+
+    /// Over: dimmed. On or next: lit, the one on the left of the pane.
+    /// Later: as before.
+    private func row(_ meeting: CalendarStore.Meeting) -> some View {
+        let isOver = meeting.end <= calendar.now
+        let isNext = meeting.id == calendar.next?.id
+        return HStack(spacing: 7) {
+            Circle()
+                .fill(Color(meeting.calendarColor))
+                .frame(width: 5, height: 5)
+            Text(Self.clock.string(from: meeting.start))
+                .font(.system(size: 10, weight: isNext ? .semibold : .medium).monospacedDigit())
+                .foregroundStyle(isNext ? Color.white : Theme.secondary)
+                .frame(width: 34, alignment: .leading)
+            SpoilerText(
+                text: meeting.title,
+                hidden: hidden,
+                font: .system(size: 10.5, weight: isNext ? .semibold : .regular),
+                color: isNext ? Color.white : Theme.tertiary,
+                height: 11,
+                seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
+            )
+            if meeting.isRunning {
+                Text(localized("now"))
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color.green.opacity(0.9))
+            }
+            if !isOver, !isNext, meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
+                Spacer(minLength: 4)
+                joinButton(for: meeting)
+            }
+        }
+        .opacity(isOver ? 0.4 : 1)
+    }
+
+    private struct DayGroup: Identifiable {
+        let day: Date
+        let meetings: [CalendarStore.Meeting]
+        var id: Date { day }
+    }
+
+    /// Meetings in their days, days in order.
+    private static func byDay(_ meetings: [CalendarStore.Meeting]) -> [DayGroup] {
+        let calendar = Foundation.Calendar.current
+        var order: [Date] = []
+        var groups: [Date: [CalendarStore.Meeting]] = [:]
+        for meeting in meetings {
+            let day = calendar.startOfDay(for: meeting.start)
+            if groups[day] == nil { order.append(day) }
+            groups[day, default: []].append(meeting)
+        }
+        return order.map { DayGroup(day: $0, meetings: groups[$0] ?? []) }
+    }
+
+    /// "Today", "Tomorrow", then "Fri, 11 December" — a heading, so capitalised
+    /// in either language.
+    static func dayTitle(_ day: Date) -> String {
+        let calendar = Foundation.Calendar.current
+        if calendar.isDateInToday(day) { return localized("Today") }
+        if calendar.isDateInTomorrow(day) { return localized("Tomorrow") }
+        return shortWeekday.string(from: day).sentenceCased
+    }
+
+    private static let shortWeekday: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: appLanguage)
+        formatter.setLocalizedDateFormatFromTemplate("EEEdMMMM")
+        return formatter
+    }()
 
     /// An icon rather than the label the main button spells out: the row has
     /// room for a timestamp and a once-truncated title already, and "Подключиться"

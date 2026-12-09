@@ -205,3 +205,9 @@
 "Glow Speed" = "Glow Speed";
 "Glow Strength" = "Glow Strength";
 "%d BPM" = "%d BPM";
+"All Accounts" = "All";
+"Today" = "Today";
+"Tomorrow" = "Tomorrow";
+"Refresh Calendars" = "Refresh Calendars";
+"Accounts" = "Accounts";
+"Leave empty to use the name from macOS" = "Leave empty to use the name from macOS";

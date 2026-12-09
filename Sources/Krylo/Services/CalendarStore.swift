@@ -22,6 +22,9 @@ final class CalendarStore: ObservableObject {
         let calendarColor: NSColor
         let link: URL?
         let provider: String?
+        /// The account the calendar belongs to — a Google login, iCloud,
+        /// Exchange — as EventKit names it.
+        let accountID: String
 
         var isRunning: Bool {
             let now = Date()
@@ -40,8 +43,43 @@ final class CalendarStore: ObservableObject {
         let isShown: Bool
     }
 
+    /// One account with calendars in the panel, for the switcher above the
+    /// agenda.
+    struct Account: Identifiable, Equatable {
+        let id: String
+        /// The name given in the panel, or else what macOS calls it.
+        let title: String
+        /// What macOS calls it: usually the address for Google, "iCloud" for
+        /// Apple's own — or a stale "Google" when a rename in System Settings
+        /// never reached the calendar store, which is why `title` can differ.
+        let systemTitle: String
+
+        /// The part before "@" — two addresses at the same provider differ
+        /// there, and the chip has room for little else.
+        var shortTitle: String {
+            title.split(separator: "@", maxSplits: 1).first.map(String.init) ?? title
+        }
+    }
+
     @Published private(set) var access: Access = .notRequested
+    /// Every meeting of every shown calendar; `visibleMeetings` applies the
+    /// account switch on top.
     @Published private(set) var meetings: [Meeting] = []
+    /// Accounts that have at least one shown calendar, in name order.
+    @Published private(set) var accounts: [Account] = []
+    /// The account the agenda is narrowed to; nil for all of them. Kept across
+    /// launches: which account one looks at tends to be a habit, not a mood.
+    @Published var accountFilter: String? = UserDefaults.standard.string(forKey: CalendarStore.accountFilterKey) {
+        didSet { UserDefaults.standard.set(accountFilter, forKey: Self.accountFilterKey) }
+    }
+
+    private static let accountFilterKey = "calendar.accountFilter"
+
+    /// The meetings the panel shows: all of them, or one account's.
+    var visibleMeetings: [Meeting] {
+        guard let accountFilter else { return meetings }
+        return meetings.filter { $0.accountID == accountFilter }
+    }
     /// Recomputed on a timer so the countdown in the header stays honest.
     @Published private(set) var now = Date()
 
@@ -58,13 +96,18 @@ final class CalendarStore: ObservableObject {
     private let horizon: TimeInterval = 7 * 24 * 3600
 
     var next: Meeting? {
-        meetings.first { $0.end > Date() }
+        visibleMeetings.first { $0.end > Date() }
     }
 
-    var upcoming: [Meeting] {
-        guard let next else { return [] }
-        return meetings.filter { $0.id != next.id && $0.end > Date() }
+    /// The list on the right: the whole of today — what is over, what is on,
+    /// what is next — then the rest of the week.
+    var agenda: [Meeting] {
+        visibleMeetings
     }
+
+    /// The day `meetings` was loaded for. Past meetings of today stay in the
+    /// list on purpose, so the morning has to be dropped once the day turns.
+    private var loadedDay = Foundation.Calendar.current.startOfDay(for: Date())
 
     // MARK: - Lifecycle
 
@@ -99,6 +142,9 @@ final class CalendarStore: ObservableObject {
         access = Self.currentAccess()
         guard access == .granted else { return }
         observe()
+        // An account renamed in System Settings does not raise
+        // `EKEventStoreChanged`; asking on the way into the tab picks it up.
+        store.refreshSourcesIfNecessary()
         reload()
         if isActive { startTimer() }
     }
@@ -184,9 +230,10 @@ final class CalendarStore: ObservableObject {
 
     private func tick() {
         now = Date()
-        // Drop finished meetings without a full refetch.
-        if meetings.contains(where: { $0.end <= now }) {
-            meetings.removeAll { $0.end <= now }
+        // Finished meetings of today stay — the list shows the whole day —
+        // but yesterday's go once midnight has passed.
+        if !Foundation.Calendar.current.isDate(loadedDay, inSameDayAs: now) {
+            reload()
         }
     }
 
@@ -201,15 +248,36 @@ final class CalendarStore: ObservableObject {
         // not "restrict to nothing" — so unchecking every calendar has to be
         // handled before it ever reaches the predicate, or it would silently
         // show everything, the one outcome the checkbox promised not to.
+        // Named after the calendars actually shown, so an account whose every
+        // calendar is unticked does not leave an empty chip behind.
+        var seen = Set<String>()
+        accounts = calendars
+            .compactMap { calendar -> Account? in
+                guard let source = calendar.source, seen.insert(source.sourceIdentifier).inserted else { return nil }
+                let alias = Self.aliases[source.sourceIdentifier] ?? ""
+                return Account(
+                    id: source.sourceIdentifier,
+                    title: alias.isEmpty ? source.title : alias,
+                    systemTitle: source.title
+                )
+            }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        if let accountFilter, !accounts.contains(where: { $0.id == accountFilter }) {
+            self.accountFilter = nil
+        }
+
         guard !calendars.isEmpty else {
             meetings = []
             now = Date()
             return
         }
-        let start = Date()
+        // From the start of today, not from now: the morning's meetings are
+        // part of the day the list shows, greyed out once they are over.
+        let start = Foundation.Calendar.current.startOfDay(for: Date())
+        loadedDay = start
         let predicate = store.predicateForEvents(
             withStart: start,
-            end: start.addingTimeInterval(horizon),
+            end: Date().addingTimeInterval(horizon),
             calendars: calendars
         )
         meetings = store.events(matching: predicate)
@@ -224,7 +292,8 @@ final class CalendarStore: ObservableObject {
                     end: event.endDate,
                     calendarColor: event.calendar.color ?? .systemBlue,
                     link: link,
-                    provider: link.flatMap(MeetingLink.provider)
+                    provider: link.flatMap(MeetingLink.provider),
+                    accountID: event.calendar.source?.sourceIdentifier ?? ""
                 )
             }
         now = Date()
@@ -252,6 +321,42 @@ final class CalendarStore: ObservableObject {
     /// new answer by then.
     func setCalendarShown(_ shown: Bool, identifier: String) {
         CalendarVisibility.setShown(shown, for: identifier)
+        reload()
+    }
+
+    // MARK: - Account names
+
+    private static let aliasesKey = "calendar.accountAliases"
+
+    /// Names given to accounts in the panel, by source identifier.
+    private static var aliases: [String: String] {
+        UserDefaults.standard.dictionary(forKey: aliasesKey) as? [String: String] ?? [:]
+    }
+
+    func alias(for accountID: String) -> String {
+        Self.aliases[accountID] ?? ""
+    }
+
+    /// Empty puts the account back on the name macOS gives it.
+    func setAlias(_ alias: String, for accountID: String) {
+        let trimmed = alias.trimmingCharacters(in: .whitespacesAndNewlines)
+        var all = Self.aliases
+        guard all[accountID, default: ""] != trimmed else { return }
+        all[accountID] = trimmed.isEmpty ? nil : trimmed
+        UserDefaults.standard.set(all, forKey: Self.aliasesKey)
+        reload()
+    }
+
+    /// The refresh button: re-reads accounts and calendars from scratch.
+    ///
+    /// EventKit hands out what it cached when the store was opened, and a
+    /// renamed account, a calendar added on the phone a minute ago or a
+    /// subscription that just synced can sit behind that cache for a while.
+    /// `reset` drops it; nothing is lost, the panel never edits events.
+    func refreshAll() {
+        guard access == .granted else { return refreshAccess() }
+        store.refreshSourcesIfNecessary()
+        store.reset()
         reload()
     }
 
