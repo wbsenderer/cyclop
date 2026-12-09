@@ -80,7 +80,9 @@ struct LiveActivityView: View {
                     randomColor: Color(hue: randomHue, saturation: 0.85, brightness: 1),
                     topRadius: radius,
                     bottomRadius: Theme.collapsedBottomRadius + 3,
-                    isPlaying: media.isPlaying
+                    isPlaying: media.isPlaying,
+                    bpm: config.glowSpeed,
+                    intensity: config.glowIntensity
                 )
                 .transition(.opacity)
             }
@@ -284,6 +286,11 @@ struct NotchGlow: View {
     let topRadius: CGFloat
     let bottomRadius: CGFloat
     let isPlaying: Bool
+    /// Beats per minute of the pulse.
+    var bpm: Double = 120
+    /// 1 is the original strength; below dims and narrows, above widens and
+    /// brightens.
+    var intensity: Double = 1
 
     private static let rainbow: [Color] = [
         .red, .orange, .yellow, .green, .mint, .cyan, .blue, .purple, .pink, .red,
@@ -293,17 +300,20 @@ struct NotchGlow: View {
         // Paused with the music: a still glow costs no frames at all.
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
-            let beat = isPlaying ? Self.beat(at: t) : 0.35
+            let beat = isPlaying ? Self.beat(at: t, bpm: bpm) : 0.35
             let shape = NotchShape(topRadius: topRadius, bottomRadius: bottomRadius)
+            // Strength widens the halo in proportion and brightens it until
+            // it is fully opaque; past that, more width is all there is.
+            let k = intensity
             ZStack {
                 shape
-                    .stroke(paint(at: t), lineWidth: 5)
-                    .blur(radius: 9 + 9 * beat)
-                    .opacity(0.45 + 0.55 * beat)
+                    .stroke(paint(at: t), lineWidth: 5 * k)
+                    .blur(radius: (9 + 9 * beat) * k)
+                    .opacity(min(1, (0.45 + 0.55 * beat) * min(k, 1.3)))
                 shape
-                    .stroke(paint(at: t), lineWidth: 1.6)
+                    .stroke(paint(at: t), lineWidth: 1.6 * max(0.6, min(k, 1.5)))
                     .blur(radius: 1.5)
-                    .opacity(0.55 + 0.45 * beat)
+                    .opacity(min(1, (0.55 + 0.45 * beat) * min(k, 1.2)))
             }
         }
         .allowsHitTesting(false)
@@ -322,8 +332,8 @@ struct NotchGlow: View {
 
     /// 0…1: a sharp attack decaying within the beat, on top of two slow
     /// waves so no two bars look alike.
-    private static func beat(at t: Double) -> Double {
-        let phase = (t * 120 / 60).truncatingRemainder(dividingBy: 1)
+    private static func beat(at t: Double, bpm: Double) -> Double {
+        let phase = (t * bpm / 60).truncatingRemainder(dividingBy: 1)
         let kick = exp(-phase * 5)
         let swell = (sin(t * 1.7) + sin(t * 2.9 + 1.3)) / 4 + 0.5
         return min(1, 0.6 * kick + 0.4 * swell)

@@ -52,6 +52,22 @@ struct SettingsPane: View {
                         )
                     )
                     glowRow
+                    glowSlider(
+                        symbol: "metronome",
+                        title: localized("Glow Speed"),
+                        value: Binding(get: { config.glowSpeed }, set: { config.glowSpeed = $0 }),
+                        range: ConfigStore.glowSpeedRange,
+                        step: 5,
+                        label: localized("%d BPM", Int(config.glowSpeed.rounded()))
+                    )
+                    glowSlider(
+                        symbol: "sun.max",
+                        title: localized("Glow Strength"),
+                        value: Binding(get: { config.glowIntensity }, set: { config.glowIntensity = $0 }),
+                        range: ConfigStore.glowIntensityRange,
+                        step: 0.1,
+                        label: "\(Int((config.glowIntensity * 100).rounded())) %"
+                    )
                 }
 
                 section(localized("Menu Bar Icon")) {
@@ -343,6 +359,40 @@ struct SettingsPane: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 30)
+    }
+
+    /// A slider under the glow switch; dimmed while there is no glow to tune.
+    private func glowSlider(
+        symbol: String,
+        title: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double,
+        label: String
+    ) -> some View {
+        let active = config.liveActivity && config.notchGlow != NotchGlow.Style.off.rawValue
+        return HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            Slider(value: value, in: range, step: step)
+                .controlSize(.mini)
+                .tint(.white.opacity(0.7))
+                .frame(width: 120)
+            Text(verbatim: label)
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 70, alignment: .trailing)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 26)
+        .disabled(!active)
+        .opacity(active ? 1 : 0.4)
     }
 
     /// Light around the widened notch while music plays.

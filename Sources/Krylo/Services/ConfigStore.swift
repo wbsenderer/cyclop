@@ -37,6 +37,8 @@ final class ConfigStore: ObservableObject {
         var menuBarIcon = "krylo.feather"
         var liveActivity = true
         var notchGlow = "cover"
+        var glowSpeed: Double = 120
+        var glowIntensity: Double = 1
 
         init() {}
 
@@ -59,6 +61,8 @@ final class ConfigStore: ObservableObject {
             menuBarIcon = try c.decodeIfPresent(String.self, forKey: .menuBarIcon) ?? d.menuBarIcon
             liveActivity = try c.decodeIfPresent(Bool.self, forKey: .liveActivity) ?? d.liveActivity
             notchGlow = try c.decodeIfPresent(String.self, forKey: .notchGlow) ?? d.notchGlow
+            glowSpeed = try c.decodeIfPresent(Double.self, forKey: .glowSpeed) ?? d.glowSpeed
+            glowIntensity = try c.decodeIfPresent(Double.self, forKey: .glowIntensity) ?? d.glowIntensity
         }
     }
 
@@ -171,6 +175,31 @@ final class ConfigStore: ObservableObject {
             persist()
         }
     }
+
+    /// Beats per minute of the glow's pulse. Clamped on the way out, like
+    /// `openDelay`: the file is edited by hand too.
+    var glowSpeed: Double {
+        get { min(max(value.glowSpeed, Self.glowSpeedRange.lowerBound), Self.glowSpeedRange.upperBound) }
+        set {
+            objectWillChange.send()
+            value.glowSpeed = newValue
+            persist()
+        }
+    }
+
+    static let glowSpeedRange: ClosedRange<Double> = 60...180
+
+    /// How bright and how wide the glow is; 1 is the original.
+    var glowIntensity: Double {
+        get { min(max(value.glowIntensity, Self.glowIntensityRange.lowerBound), Self.glowIntensityRange.upperBound) }
+        set {
+            objectWillChange.send()
+            value.glowIntensity = newValue
+            persist()
+        }
+    }
+
+    static let glowIntensityRange: ClosedRange<Double> = 0.3...2
 
     /// What the slider offers, and so all `openDelay` can be.
     static let openDelayRange: ClosedRange<Double> = 0.05...0.6
