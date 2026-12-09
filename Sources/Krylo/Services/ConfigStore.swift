@@ -41,6 +41,7 @@ final class ConfigStore: ObservableObject {
         var glowIntensity: Double = 1
         var notchCompanion = "cover"
         var notchGIF = ""
+        var companionAlways = false
 
         init() {}
 
@@ -67,6 +68,7 @@ final class ConfigStore: ObservableObject {
             glowIntensity = try c.decodeIfPresent(Double.self, forKey: .glowIntensity) ?? d.glowIntensity
             notchCompanion = try c.decodeIfPresent(String.self, forKey: .notchCompanion) ?? d.notchCompanion
             notchGIF = try c.decodeIfPresent(String.self, forKey: .notchGIF) ?? d.notchGIF
+            companionAlways = try c.decodeIfPresent(Bool.self, forKey: .companionAlways) ?? d.companionAlways
         }
     }
 
@@ -211,6 +213,16 @@ final class ConfigStore: ObservableObject {
         set {
             objectWillChange.send()
             value.notchCompanion = newValue
+            persist()
+        }
+    }
+
+    /// The penguin or GIF stays in the folded notch with no music playing.
+    var companionAlways: Bool {
+        get { value.companionAlways }
+        set {
+            objectWillChange.send()
+            value.companionAlways = newValue
             persist()
         }
     }
