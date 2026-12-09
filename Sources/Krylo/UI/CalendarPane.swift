@@ -28,10 +28,18 @@ struct CalendarPane: View {
                 case .granted:
                     if showingCalendars {
                         calendarsList
-                    } else if let next = calendar.next {
-                        agenda(next: next)
                     } else {
-                        emptyState
+                        VStack(alignment: .leading, spacing: 8) {
+                            // Only worth a row when there is a choice to make.
+                            if calendar.accounts.count > 1 {
+                                accountBar
+                            }
+                            if let next = calendar.next {
+                                agenda(next: next)
+                            } else {
+                                emptyState
+                            }
+                        }
                     }
                 }
             }
@@ -104,6 +112,39 @@ struct CalendarPane: View {
         .padding(.top, 4)
     }
 
+    // MARK: - Accounts
+
+    /// "All", then one chip per account. Narrowing here narrows everything the
+    /// tab shows, the countdown in the header included.
+    private var accountBar: some View {
+        HStack(spacing: 4) {
+            accountChip(id: nil, title: localized("All Accounts"), help: nil)
+            ForEach(calendar.accounts) { account in
+                accountChip(id: account.id, title: account.shortTitle, help: account.title)
+            }
+        }
+        // Clear of the gear in the pane's top-trailing corner.
+        .padding(.trailing, 30)
+    }
+
+    private func accountChip(id: String?, title: String, help: String?) -> some View {
+        let selected = calendar.accountFilter == id
+        return Button {
+            calendar.accountFilter = id
+        } label: {
+            Text(verbatim: title)
+                .font(.system(size: 10.5, weight: .medium))
+                .lineLimit(1)
+                .foregroundStyle(selected ? Color.white : Theme.secondary)
+                .padding(.horizontal, 9)
+                .frame(height: 20)
+                .background(Capsule().fill(selected ? Theme.surfaceHover : Theme.surface))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(help ?? title)
+    }
+
     // MARK: - Agenda
 
     private func agenda(next: CalendarStore.Meeting) -> some View {
@@ -165,43 +206,91 @@ struct CalendarPane: View {
     /// only way in is switching to Calendar, and the whole point of an
     /// overlap is that two meetings are joinable right now, not just one.
     private var rest: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            ForEach(calendar.upcoming.prefix(4)) { meeting in
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(Color(meeting.calendarColor))
-                        .frame(width: 5, height: 5)
-                    Text(Self.clock.string(from: meeting.start))
-                        .font(.system(size: 10, weight: .medium).monospacedDigit())
-                        .foregroundStyle(Theme.secondary)
-                        .frame(width: 34, alignment: .leading)
-                        .opacity(Foundation.Calendar.current.isDateInToday(meeting.start) ? 1 : 0.6)
-                    SpoilerText(
-                        text: meeting.title,
-                        hidden: hidden,
-                        font: .system(size: 10.5),
-                        color: Theme.tertiary,
-                        height: 11,
-                        seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
-                    )
-                    if meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
-                        Spacer(minLength: 4)
-                        joinButton(for: meeting)
+        ScrollView(showsIndicators: false) {
+            let groups = Self.byDay(calendar.upcoming)
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(groups) { group in
+                    Text(verbatim: Self.dayTitle(group.day).uppercased())
+                        .font(.system(size: 9, weight: .semibold))
+                        .tracking(0.5)
+                        .foregroundStyle(Theme.tertiary)
+                        .padding(.top, group.id == groups.first?.id ? 0 : 6)
+                    ForEach(group.meetings) { meeting in
+                        row(meeting)
                     }
                 }
+                if calendar.upcoming.isEmpty {
+                    Text("No other meetings this week")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Theme.tertiary)
+                }
             }
-            if calendar.upcoming.isEmpty {
-                Text("No other meetings this week")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Theme.tertiary)
-            }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 230, alignment: .leading)
         // Clears the gear button sitting at the pane's own top-trailing
         // corner (#36) — without this, its first row ran straight under it.
         .padding(.trailing, 26)
     }
+
+    private func row(_ meeting: CalendarStore.Meeting) -> some View {
+        HStack(spacing: 7) {
+            Circle()
+                .fill(Color(meeting.calendarColor))
+                .frame(width: 5, height: 5)
+            Text(Self.clock.string(from: meeting.start))
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 34, alignment: .leading)
+            SpoilerText(
+                text: meeting.title,
+                hidden: hidden,
+                font: .system(size: 10.5),
+                color: Theme.tertiary,
+                height: 11,
+                seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
+            )
+            if meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
+                Spacer(minLength: 4)
+                joinButton(for: meeting)
+            }
+        }
+    }
+
+    private struct DayGroup: Identifiable {
+        let day: Date
+        let meetings: [CalendarStore.Meeting]
+        var id: Date { day }
+    }
+
+    /// Meetings in their days, days in order.
+    private static func byDay(_ meetings: [CalendarStore.Meeting]) -> [DayGroup] {
+        let calendar = Foundation.Calendar.current
+        var order: [Date] = []
+        var groups: [Date: [CalendarStore.Meeting]] = [:]
+        for meeting in meetings {
+            let day = calendar.startOfDay(for: meeting.start)
+            if groups[day] == nil { order.append(day) }
+            groups[day, default: []].append(meeting)
+        }
+        return order.map { DayGroup(day: $0, meetings: groups[$0] ?? []) }
+    }
+
+    /// "Today", "Tomorrow", then "Fri, 11 December" — a heading, so capitalised
+    /// in either language.
+    static func dayTitle(_ day: Date) -> String {
+        let calendar = Foundation.Calendar.current
+        if calendar.isDateInToday(day) { return localized("Today") }
+        if calendar.isDateInTomorrow(day) { return localized("Tomorrow") }
+        return shortWeekday.string(from: day).sentenceCased
+    }
+
+    private static let shortWeekday: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: appLanguage)
+        formatter.setLocalizedDateFormatFromTemplate("EEEdMMMM")
+        return formatter
+    }()
 
     /// An icon rather than the label the main button spells out: the row has
     /// room for a timestamp and a once-truncated title already, and "Подключиться"

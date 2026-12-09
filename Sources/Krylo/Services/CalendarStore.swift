@@ -22,6 +22,9 @@ final class CalendarStore: ObservableObject {
         let calendarColor: NSColor
         let link: URL?
         let provider: String?
+        /// The account the calendar belongs to — a Google login, iCloud,
+        /// Exchange — as EventKit names it.
+        let accountID: String
 
         var isRunning: Bool {
             let now = Date()
@@ -40,8 +43,40 @@ final class CalendarStore: ObservableObject {
         let isShown: Bool
     }
 
+    /// One account with calendars in the panel, for the switcher above the
+    /// agenda.
+    struct Account: Identifiable, Equatable {
+        let id: String
+        /// What macOS calls it: usually the address for Google, "iCloud" for
+        /// Apple's own.
+        let title: String
+
+        /// The part before "@" — two addresses at the same provider differ
+        /// there, and the chip has room for little else.
+        var shortTitle: String {
+            title.split(separator: "@", maxSplits: 1).first.map(String.init) ?? title
+        }
+    }
+
     @Published private(set) var access: Access = .notRequested
+    /// Every meeting of every shown calendar; `visibleMeetings` applies the
+    /// account switch on top.
     @Published private(set) var meetings: [Meeting] = []
+    /// Accounts that have at least one shown calendar, in name order.
+    @Published private(set) var accounts: [Account] = []
+    /// The account the agenda is narrowed to; nil for all of them. Kept across
+    /// launches: which account one looks at tends to be a habit, not a mood.
+    @Published var accountFilter: String? = UserDefaults.standard.string(forKey: CalendarStore.accountFilterKey) {
+        didSet { UserDefaults.standard.set(accountFilter, forKey: Self.accountFilterKey) }
+    }
+
+    private static let accountFilterKey = "calendar.accountFilter"
+
+    /// The meetings the panel shows: all of them, or one account's.
+    var visibleMeetings: [Meeting] {
+        guard let accountFilter else { return meetings }
+        return meetings.filter { $0.accountID == accountFilter }
+    }
     /// Recomputed on a timer so the countdown in the header stays honest.
     @Published private(set) var now = Date()
 
@@ -58,12 +93,12 @@ final class CalendarStore: ObservableObject {
     private let horizon: TimeInterval = 7 * 24 * 3600
 
     var next: Meeting? {
-        meetings.first { $0.end > Date() }
+        visibleMeetings.first { $0.end > Date() }
     }
 
     var upcoming: [Meeting] {
         guard let next else { return [] }
-        return meetings.filter { $0.id != next.id && $0.end > Date() }
+        return visibleMeetings.filter { $0.id != next.id && $0.end > Date() }
     }
 
     // MARK: - Lifecycle
@@ -201,6 +236,19 @@ final class CalendarStore: ObservableObject {
         // not "restrict to nothing" — so unchecking every calendar has to be
         // handled before it ever reaches the predicate, or it would silently
         // show everything, the one outcome the checkbox promised not to.
+        // Named after the calendars actually shown, so an account whose every
+        // calendar is unticked does not leave an empty chip behind.
+        var seen = Set<String>()
+        accounts = calendars
+            .compactMap { calendar -> Account? in
+                guard let source = calendar.source, seen.insert(source.sourceIdentifier).inserted else { return nil }
+                return Account(id: source.sourceIdentifier, title: source.title)
+            }
+            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        if let accountFilter, !accounts.contains(where: { $0.id == accountFilter }) {
+            self.accountFilter = nil
+        }
+
         guard !calendars.isEmpty else {
             meetings = []
             now = Date()
@@ -224,7 +272,8 @@ final class CalendarStore: ObservableObject {
                     end: event.endDate,
                     calendarColor: event.calendar.color ?? .systemBlue,
                     link: link,
-                    provider: link.flatMap(MeetingLink.provider)
+                    provider: link.flatMap(MeetingLink.provider),
+                    accountID: event.calendar.source?.sourceIdentifier ?? ""
                 )
             }
         now = Date()
