@@ -6,8 +6,10 @@ import UniformTypeIdentifiers
 enum NotchCompanion: String, CaseIterable, Identifiable {
     /// The album cover, as before.
     case cover
-    /// A small penguin of our own, dancing to the glow's tempo.
+    /// A small penguin of our own, flat, dancing to the glow's tempo.
     case penguin
+    /// The same penguin, shaded like a 3D toy.
+    case penguin3D = "penguin3d"
     /// Any animated GIF the user picked.
     case gif
 
@@ -17,6 +19,7 @@ enum NotchCompanion: String, CaseIterable, Identifiable {
         switch self {
         case .cover: localized("Cover")
         case .penguin: localized("Penguin")
+        case .penguin3D: localized("Penguin 3D")
         case .gif: localized("GIF")
         }
     }
@@ -31,6 +34,14 @@ enum NotchCompanion: String, CaseIterable, Identifiable {
 /// bobs up between beats, flaps, lifts the foot it is leaning away from, and
 /// blinks now and then.
 struct DancingPenguin: View {
+    enum Look {
+        /// Flat colours, the first version.
+        case flat
+        /// Gradients, highlights and a shadow on the floor.
+        case shaded
+    }
+
+    var look: Look = .shaded
     let isPlaying: Bool
     /// Beats per minute — the glow's speed, so the two keep time together.
     var bpm: Double = 120
@@ -39,7 +50,12 @@ struct DancingPenguin: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
             let time = context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
-                Self.draw(in: &ctx, size: size, time: time, bpm: bpm, dancing: isPlaying)
+                switch look {
+                case .flat:
+                    Self.drawFlat(in: &ctx, size: size, time: time, bpm: bpm, dancing: isPlaying)
+                case .shaded:
+                    Self.draw(in: &ctx, size: size, time: time, bpm: bpm, dancing: isPlaying)
+                }
             }
         }
         .allowsHitTesting(false)
@@ -207,7 +223,85 @@ struct DancingPenguin: View {
         ))
         ctx.fill(ellipse(48.3, 45.6, 2, 0.9), with: .color(.white.opacity(0.55)))
     }
+
+    // MARK: Flat
+
+    private static let flatBody = Color(red: 0.23, green: 0.27, blue: 0.38)
+    private static let flatCream = Color(red: 0.96, green: 0.945, blue: 0.92)
+    private static let flatOrange = Color(red: 1, green: 0.65, blue: 0.19)
+    private static let flatBlush = Color(red: 1, green: 0.56, blue: 0.66).opacity(0.65)
+
+        private static func drawFlat(
+        in ctx: inout GraphicsContext,
+        size: CGSize,
+        time: TimeInterval,
+        bpm: Double,
+        dancing: Bool
+    ) {
+        let scale = min(size.width, size.height) / 100
+        ctx.translateBy(x: (size.width - 100 * scale) / 2, y: (size.height - 100 * scale) / 2)
+        ctx.scaleBy(x: scale, y: scale)
+
+        // One full sway every two beats: left on one, right on the next.
+        let phase = dancing ? time * bpm / 60 : 0.5
+        let swing = sin(.pi * phase)
+        let lean = 9 * swing
+        let bob = -3 * abs(cos(.pi * phase))
+        let flap = 10 - 24 * abs(swing)
+        let step = 3 * swing
+
+        ctx.translateBy(x: 0, y: bob)
+        // Leaning from the feet, not from the middle.
+        ctx.translateBy(x: 50, y: 95)
+        ctx.rotate(by: .degrees(lean))
+        ctx.translateBy(x: -50, y: -95)
+
+        // Feet
+        ctx.fill(ellipse(40, 93 - max(step, 0), 9, 5), with: .color(flatOrange))
+        ctx.fill(ellipse(60, 93 - max(-step, 0), 9, 5), with: .color(flatOrange))
+
+        // Flippers, hinged at the shoulder
+        var left = ctx
+        left.translateBy(x: 27, y: 46)
+        left.rotate(by: .degrees(20 + flap))
+        left.translateBy(x: -27, y: -46)
+        left.fill(ellipse(23, 60, 7, 18), with: .color(flatBody))
+        var right = ctx
+        right.translateBy(x: 73, y: 46)
+        right.rotate(by: .degrees(-20 - flap))
+        right.translateBy(x: -73, y: -46)
+        right.fill(ellipse(77, 60, 7, 18), with: .color(flatBody))
+
+        // Body, belly, face
+        ctx.fill(ellipse(50, 56, 30, 38), with: .color(flatBody))
+        ctx.fill(ellipse(50, 64, 20, 28), with: .color(flatCream))
+        ctx.fill(ellipse(50, 41, 21, 15), with: .color(flatCream))
+
+        // Eyes — shut for a moment every few seconds
+        let blinking = time.truncatingRemainder(dividingBy: 3.7) < 0.13
+        let ink = Color(white: 0.07)
+        if blinking {
+            ctx.fill(Path(CGRect(x: 37.8, y: 37.2, width: 8.4, height: 1.8)), with: .color(ink))
+            ctx.fill(Path(CGRect(x: 53.8, y: 37.2, width: 8.4, height: 1.8)), with: .color(ink))
+        } else {
+            ctx.fill(ellipse(42, 38, 4.2, 4.2), with: .color(ink))
+            ctx.fill(ellipse(58, 38, 4.2, 4.2), with: .color(ink))
+            ctx.fill(ellipse(43.4, 36.6, 1.4, 1.4), with: .color(.white))
+            ctx.fill(ellipse(59.4, 36.6, 1.4, 1.4), with: .color(.white))
+        }
+
+        // Cheeks and beak
+        ctx.fill(ellipse(36, 47, 3.2, 3.2), with: .color(flatBlush))
+        ctx.fill(ellipse(64, 47, 3.2, 3.2), with: .color(flatBlush))
+        var beak = Path()
+        beak.move(to: CGPoint(x: 44.5, y: 45))
+        beak.addLine(to: CGPoint(x: 55.5, y: 45))
+        beak.addLine(to: CGPoint(x: 50, y: 52))
+        beak.closeSubpath()
+        ctx.fill(beak, with: .color(flatOrange))
+    }
 }
+
 
 // MARK: - GIF
 

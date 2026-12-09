@@ -157,7 +157,10 @@ struct LiveActivityView: View {
         let side = max(12, notchSize.height - 10)
         switch NotchCompanion(rawValue: config.notchCompanion) ?? .cover {
         case .penguin:
-            DancingPenguin(isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
+            DancingPenguin(look: .flat, isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
+                .frame(width: side + 2, height: side + 2)
+        case .penguin3D:
+            DancingPenguin(look: .shaded, isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
                 .frame(width: side + 2, height: side + 2)
         case .gif:
             if let url = NotchGIF.file {
