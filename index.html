@@ -32,7 +32,7 @@
 <h1>Текст с Мака</h1>
 <pre id="text"></pre>
 <button id="copy" type="button">Скопировать</button>
-<p class="note">Текст пришёл в самой ссылке, после «#». Эта часть адреса не отправляется на сервер — её читает только твой браузер.</p>
+<p class="note">Текст пришёл в самой ссылке, после «#». Эта часть адреса не отправляется на сервер, а после открытия страница стирает её из адреса.</p>
 <script>
   // The text travels in the fragment: base64url of its UTF-8 bytes.
   function decode(fragment) {
@@ -45,6 +45,12 @@
   var box = document.getElementById("text"), button = document.getElementById("copy");
   var text = "";
   try { text = decode(location.hash.slice(1)); } catch (e) { text = ""; }
+  // Read once, then dropped from the address: the tab, a reload and the
+  // address bar no longer carry it. Some browsers still record the address as
+  // first opened in their history; that part only the phone's owner can clear.
+  if (location.hash && history.replaceState) {
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   if (!text) { box.textContent = "Здесь пусто: откройте страницу по QR-коду из Krylo."; button.hidden = true; }
   else { box.textContent = text; }
 
