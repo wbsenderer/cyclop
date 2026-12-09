@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// What the folded notch shows while music plays: it widens a little to each
-/// side, with the cover on the left and the equalizer on the right — the way
-/// the Dynamic Island does on a phone.
+/// What the folded notch shows while something is going on: it widens a
+/// little to each side — the way the Dynamic Island does on a phone — with the
+/// cover and an equalizer while music plays, or the time while a timer or the
+/// stopwatch runs.
 ///
 /// Drawing only. The interactive area of the folded panel stays exactly the
 /// notch (see `NotchScreenPanel.applyActiveRect`), so the wings never swallow
@@ -10,6 +11,7 @@ import SwiftUI
 /// click goes straight through to it.
 struct LiveActivityView: View {
     @ObservedObject var media: MediaController
+    @ObservedObject var timers: TimerStore
     @ObservedObject private var config = ConfigStore.shared
     let isOpen: Bool
     /// The folded notch this grows out of.
@@ -22,12 +24,39 @@ struct LiveActivityView: View {
     /// Bright colour of the current cover, for the equalizer.
     @State private var accent: Color = .white
 
-    private var wantsShow: Bool {
-        config.liveActivity && !isOpen && media.track != nil && media.isPlaying
+    /// What the wings are about, most urgent first: a countdown that has just
+    /// rung outranks one still running, which outranks the stopwatch, which
+    /// outranks the music.
+    private enum Content: Equatable {
+        case finished, countdown, stopwatch, music
     }
 
-    /// Each wing is a square as tall as the notch, plus a little air.
-    private var wing: CGFloat { notchSize.height + 6 }
+    private var content: Content? {
+        if timers.finishedAt != nil { return .finished }
+        if timers.isCountdownRunning { return .countdown }
+        if timers.isStopwatchRunning { return .stopwatch }
+        if media.track != nil && media.isPlaying { return .music }
+        return nil
+    }
+
+    private var wantsShow: Bool {
+        config.liveActivity && !isOpen && content != nil
+    }
+
+    /// Each wing is a square as tall as the notch, plus a little air — or
+    /// wide enough for the time, which is wider than a cover. Both wings are
+    /// the same width whatever they hold: the notch has to stay centred.
+    private var wing: CGFloat {
+        let square = notchSize.height + 6
+        switch content {
+        case .countdown, .finished:
+            return max(square, timers.remaining() >= 3600 ? 66 : 52)
+        case .stopwatch:
+            return max(square, timers.elapsed() >= 3600 ? 66 : 52)
+        case .music, nil:
+            return square
+        }
+    }
 
     private var radius: CGFloat { Theme.collapsedTopRadius }
 
@@ -38,10 +67,10 @@ struct LiveActivityView: View {
                 .fill(Color.black)
 
             HStack(spacing: 0) {
-                artwork
+                leftWing
                     .frame(width: wing, height: notchSize.height)
                 Spacer(minLength: 0)
-                LiveEqualizer(isPlaying: media.isPlaying && shown, color: accent)
+                rightWing
                     .frame(width: wing, height: notchSize.height)
             }
             .padding(.horizontal, radius)
@@ -50,6 +79,8 @@ struct LiveActivityView: View {
         .frame(width: width + 2 * radius, height: notchSize.height)
         .opacity(shown ? 1 : 0)
         .allowsHitTesting(false)
+        .animation(Self.animation, value: content)
+        .animation(Self.animation, value: wing)
         .onAppear { updateAccent(media.artwork) }
         .onChange(of: media.artwork) { _, image in updateAccent(image) }
         .task(id: wantsShow) {
@@ -73,6 +104,53 @@ struct LiveActivityView: View {
     }
 
     private static let animation = Animation.spring(response: 0.42, dampingFraction: 0.72)
+
+    @ViewBuilder
+    private var leftWing: some View {
+        switch content {
+        case .finished:
+            FinishedBell()
+        case .countdown:
+            Image(systemName: "timer")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.orange)
+        case .stopwatch:
+            Image(systemName: "stopwatch")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.green)
+        case .music, nil:
+            artwork
+        }
+    }
+
+    @ViewBuilder
+    private var rightWing: some View {
+        switch content {
+        case .finished:
+            Text(verbatim: "0:00")
+                .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                .foregroundStyle(Color.red)
+        case .countdown:
+            // Once a second is all a folded clock needs.
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(verbatim: TimerStore.clock(timers.remaining(at: context.date), countdown: true))
+                    .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.orange)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        case .stopwatch:
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                Text(verbatim: TimerStore.clock(timers.elapsed(at: context.date)))
+                    .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(Color.green)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        case .music, nil:
+            LiveEqualizer(isPlaying: media.isPlaying && shown, color: accent)
+        }
+    }
 
     private func updateAccent(_ image: NSImage?) {
         guard let image, let color = ArtworkPalette.accent(from: image) else { return }
@@ -137,5 +215,18 @@ struct LiveEqualizer: View {
         let phase = Self.phases[index]
         let wave = (sin(t * speed + phase) + sin(t * speed * 0.57 + phase * 2)) / 2
         return 3 + CGFloat((wave + 1) / 2) * 11
+    }
+}
+
+/// A bell that keeps nodding until the countdown is acknowledged.
+private struct FinishedBell: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            Image(systemName: "bell.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.red)
+                .rotationEffect(.degrees(sin(t * 14) * 14), anchor: .top)
+        }
     }
 }

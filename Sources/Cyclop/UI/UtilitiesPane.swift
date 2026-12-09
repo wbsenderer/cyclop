@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// One button across the whole pane. Deliberately not a list of one: a row
-/// layout built for items that do not exist yet would have to be guessed now and
-/// redone later anyway, and redoing the inside of a pane is cheap.
+/// The keyboard lock as a tile on the left, the small screen tools stacked on
+/// the right. A QR code, when asked for, takes the whole pane: it is there to
+/// be scanned, and a small one is not.
 struct UtilitiesPane: View {
     @ObservedObject var lock: KeyboardLock
+    @ObservedObject var tools: ScreenTools
 
     /// Read from the lock rather than kept here: one of the reasons — secure
     /// input coming up mid-wipe — is raised by a timer with no press behind it,
@@ -16,6 +17,164 @@ struct UtilitiesPane: View {
     private var wasInterrupted: Bool { lock.interruption != nil }
 
     var body: some View {
+        ZStack {
+            HStack(spacing: 10) {
+                lockTile
+                    .frame(width: 196)
+                VStack(spacing: 6) {
+                    toolRow(
+                        .text,
+                        symbol: "text.viewfinder",
+                        title: localized("Text from Screen"),
+                        note: textNote
+                    ) { tools.captureText() }
+                    toolRow(
+                        .color,
+                        symbol: "eyedropper",
+                        title: localized("Color Picker"),
+                        note: colorNote,
+                        swatch: tools.colorResult?.color
+                    ) { tools.pickColor() }
+                    toolRow(
+                        .qr,
+                        symbol: "qrcode",
+                        title: localized("QR from Clipboard"),
+                        note: qrNote
+                    ) { tools.showQR() }
+                }
+            }
+            if let qr = tools.qr {
+                qrSheet(image: qr.image, text: qr.text)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Theme.contentAnimation, value: tools.qr?.text)
+        // A code from the last visit is not what anyone comes back for.
+        .onDisappear { tools.closeQR() }
+    }
+
+    // MARK: - Tools
+
+    private func problem(for tool: ScreenTools.Tool) -> String? {
+        guard let problem = tools.problem, problem.tool == tool else { return nil }
+        return problem.message
+    }
+
+    private var textNote: (String, Bool) {
+        if let message = problem(for: .text) { return (message, true) }
+        if let text = tools.textResult {
+            let line = text.replacingOccurrences(of: "\n", with: " ")
+            return (localized("Copied: %@", String(line.prefix(60))), false)
+        }
+        return (localized("Select an area — its text goes to the clipboard"), false)
+    }
+
+    private var colorNote: (String, Bool) {
+        if let hex = tools.colorResult?.hex { return (localized("Copied: %@", hex), false) }
+        return (localized("Click any pixel — its HEX goes to the clipboard"), false)
+    }
+
+    private var qrNote: (String, Bool) {
+        if let message = problem(for: .qr) { return (message, true) }
+        return (localized("Turns the copied link into a code for your phone"), false)
+    }
+
+    private func toolRow(
+        _ tool: ScreenTools.Tool,
+        symbol: String,
+        title: String,
+        note: (text: String, isProblem: Bool),
+        swatch: NSColor? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .regular))
+                    .foregroundStyle(.white)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(.white)
+                    Text(verbatim: note.text)
+                        .font(.system(size: 10))
+                        .foregroundStyle(note.isProblem ? Color.orange.opacity(0.9) : Theme.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                Spacer(minLength: 4)
+                if tools.busy == tool {
+                    ProgressView()
+                        .controlSize(.small)
+                } else if let swatch {
+                    RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        .fill(Color(nsColor: swatch))
+                        .frame(width: 18, height: 18)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .strokeBorder(Theme.hairline, lineWidth: 1)
+                        )
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Theme.surface)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .disabled(tools.busy != nil)
+    }
+
+    private func qrSheet(image: NSImage, text: String) -> some View {
+        HStack(spacing: 16) {
+            Image(nsImage: image)
+                .interpolation(.none)
+                .resizable()
+                .frame(width: 132, height: 132)
+                .padding(7)
+                .background(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.white)
+                )
+            VStack(alignment: .leading, spacing: 8) {
+                Text(localized("Point your phone's camera at the code"))
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.white)
+                Text(verbatim: text)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Theme.tertiary)
+                    .lineLimit(3)
+                    .truncationMode(.middle)
+                Button {
+                    tools.closeQR()
+                } label: {
+                    Text(localized("Close"))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 24)
+                        .background(Capsule().fill(Theme.surfaceHover))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.black.opacity(0.94))
+        )
+    }
+
+    // MARK: - Keyboard lock
+
+    private var lockTile: some View {
         Button {
             press()
         } label: {
@@ -32,7 +191,7 @@ struct UtilitiesPane: View {
                     .font(.system(size: 10))
                     .foregroundStyle(Theme.tertiary)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, 10)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(

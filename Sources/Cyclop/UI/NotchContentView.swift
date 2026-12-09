@@ -70,6 +70,7 @@ struct NotchContentView: View {
             if panel.geometry.isPhysical {
                 LiveActivityView(
                     media: vm.media,
+                    timers: vm.timers,
                     isOpen: isOpen,
                     notchSize: panel.geometry.collapsedSize
                 )
@@ -160,6 +161,10 @@ struct NotchContentView: View {
             EmptyView()
         case .settings:
             EmptyView()
+        case .timer, .system:
+            // The pane shows its own numbers big; a copy here would only
+            // compete with them.
+            EmptyView()
         }
     }
 
@@ -228,7 +233,11 @@ struct NotchContentView: View {
         case .teleprompter:
             TeleprompterPane(prompter: vm.teleprompter, wantsKeyboard: $panel.wantsKeyboard)
         case .utilities:
-            UtilitiesPane(lock: vm.keyboardLock)
+            UtilitiesPane(lock: vm.keyboardLock, tools: vm.tools)
+        case .timer:
+            TimerPane(timers: vm.timers)
+        case .system:
+            SystemPane(monitor: vm.system)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }
@@ -293,7 +302,9 @@ private struct Rail: View {
                 } label: {
                     Image(systemName: tab.symbol)
                         .font(.system(size: 12, weight: .medium))
-                        .frame(width: 30, height: panel.geometry.railIconHeight)
+                        .frame(width: 30, height: panel.geometry.railIconHeight(
+                            icons: max(vm.leftRail.count, vm.rightRail.count)
+                        ))
                         .background(
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
                                 .fill(fill(for: tab))

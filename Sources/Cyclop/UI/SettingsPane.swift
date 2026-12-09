@@ -45,7 +45,7 @@ struct SettingsPane: View {
                     backgroundRow
                     toggleRow(
                         symbol: "waveform",
-                        title: localized("Now Playing in Folded Notch"),
+                        title: localized("Music and Timer in Folded Notch"),
                         isOn: Binding(
                             get: { config.liveActivity },
                             set: { config.liveActivity = $0 }
