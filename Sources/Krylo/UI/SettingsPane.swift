@@ -51,6 +51,7 @@ struct SettingsPane: View {
                             set: { config.liveActivity = $0 }
                         )
                     )
+                    glowRow
                 }
 
                 section(localized("Menu Bar Icon")) {
@@ -342,6 +343,42 @@ struct SettingsPane: View {
         }
         .padding(.horizontal, 8)
         .frame(height: 30)
+    }
+
+    /// Light around the widened notch while music plays.
+    private var glowRow: some View {
+        let current = NotchGlow.Style(rawValue: config.notchGlow) ?? .cover
+        return HStack(spacing: 8) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Notch Glow"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            HStack(spacing: 3) {
+                ForEach(NotchGlow.Style.allCases) { style in
+                    let selected = style == current
+                    Button {
+                        config.notchGlow = style.rawValue
+                    } label: {
+                        Text(style.title)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .disabled(!config.liveActivity)
+            .opacity(config.liveActivity ? 1 : 0.4)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
     }
 
     /// The symbols on offer, then the user's own picture if there is one, then

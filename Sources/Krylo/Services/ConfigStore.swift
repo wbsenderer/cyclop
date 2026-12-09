@@ -36,6 +36,7 @@ final class ConfigStore: ObservableObject {
         var panelBackground = "black"
         var menuBarIcon = "krylo.feather"
         var liveActivity = true
+        var notchGlow = "cover"
 
         init() {}
 
@@ -57,6 +58,7 @@ final class ConfigStore: ObservableObject {
             panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
             menuBarIcon = try c.decodeIfPresent(String.self, forKey: .menuBarIcon) ?? d.menuBarIcon
             liveActivity = try c.decodeIfPresent(Bool.self, forKey: .liveActivity) ?? d.liveActivity
+            notchGlow = try c.decodeIfPresent(String.self, forKey: .notchGlow) ?? d.notchGlow
         }
     }
 
@@ -155,6 +157,17 @@ final class ConfigStore: ObservableObject {
         set {
             objectWillChange.send()
             value.liveActivity = newValue
+            persist()
+        }
+    }
+
+    /// `NotchGlow.Style.rawValue`: the light around the widened notch while
+    /// music plays. Announces its change, like `panelBackground`.
+    var notchGlow: String {
+        get { value.notchGlow }
+        set {
+            objectWillChange.send()
+            value.notchGlow = newValue
             persist()
         }
     }
