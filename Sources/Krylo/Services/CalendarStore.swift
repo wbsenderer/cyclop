@@ -99,10 +99,15 @@ final class CalendarStore: ObservableObject {
         visibleMeetings.first { $0.end > Date() }
     }
 
-    var upcoming: [Meeting] {
-        guard let next else { return [] }
-        return visibleMeetings.filter { $0.id != next.id && $0.end > Date() }
+    /// The list on the right: the whole of today — what is over, what is on,
+    /// what is next — then the rest of the week.
+    var agenda: [Meeting] {
+        visibleMeetings
     }
+
+    /// The day `meetings` was loaded for. Past meetings of today stay in the
+    /// list on purpose, so the morning has to be dropped once the day turns.
+    private var loadedDay = Foundation.Calendar.current.startOfDay(for: Date())
 
     // MARK: - Lifecycle
 
@@ -225,9 +230,10 @@ final class CalendarStore: ObservableObject {
 
     private func tick() {
         now = Date()
-        // Drop finished meetings without a full refetch.
-        if meetings.contains(where: { $0.end <= now }) {
-            meetings.removeAll { $0.end <= now }
+        // Finished meetings of today stay — the list shows the whole day —
+        // but yesterday's go once midnight has passed.
+        if !Foundation.Calendar.current.isDate(loadedDay, inSameDayAs: now) {
+            reload()
         }
     }
 
@@ -265,10 +271,13 @@ final class CalendarStore: ObservableObject {
             now = Date()
             return
         }
-        let start = Date()
+        // From the start of today, not from now: the morning's meetings are
+        // part of the day the list shows, greyed out once they are over.
+        let start = Foundation.Calendar.current.startOfDay(for: Date())
+        loadedDay = start
         let predicate = store.predicateForEvents(
             withStart: start,
-            end: start.addingTimeInterval(horizon),
+            end: Date().addingTimeInterval(horizon),
             calendars: calendars
         )
         meetings = store.events(matching: predicate)

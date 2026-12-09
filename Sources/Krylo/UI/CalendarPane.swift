@@ -305,7 +305,7 @@ struct CalendarPane: View {
     /// overlap is that two meetings are joinable right now, not just one.
     private var rest: some View {
         ScrollView(showsIndicators: false) {
-            let groups = Self.byDay(calendar.upcoming)
+            let groups = Self.byDay(calendar.agenda)
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(groups) { group in
                     Text(verbatim: Self.dayTitle(group.day).uppercased())
@@ -317,10 +317,11 @@ struct CalendarPane: View {
                         row(meeting)
                     }
                 }
-                if calendar.upcoming.isEmpty {
+                if calendar.agenda.count <= 1 {
                     Text("No other meetings this week")
                         .font(.system(size: 10))
                         .foregroundStyle(Theme.tertiary)
+                        .padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -331,28 +332,38 @@ struct CalendarPane: View {
         .padding(.trailing, 50)
     }
 
+    /// Over: dimmed. On or next: lit, the one on the left of the pane.
+    /// Later: as before.
     private func row(_ meeting: CalendarStore.Meeting) -> some View {
-        HStack(spacing: 7) {
+        let isOver = meeting.end <= calendar.now
+        let isNext = meeting.id == calendar.next?.id
+        return HStack(spacing: 7) {
             Circle()
                 .fill(Color(meeting.calendarColor))
                 .frame(width: 5, height: 5)
             Text(Self.clock.string(from: meeting.start))
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(Theme.secondary)
+                .font(.system(size: 10, weight: isNext ? .semibold : .medium).monospacedDigit())
+                .foregroundStyle(isNext ? Color.white : Theme.secondary)
                 .frame(width: 34, alignment: .leading)
             SpoilerText(
                 text: meeting.title,
                 hidden: hidden,
-                font: .system(size: 10.5),
-                color: Theme.tertiary,
+                font: .system(size: 10.5, weight: isNext ? .semibold : .regular),
+                color: isNext ? Color.white : Theme.tertiary,
                 height: 11,
                 seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
             )
-            if meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
+            if meeting.isRunning {
+                Text(localized("now"))
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(Color.green.opacity(0.9))
+            }
+            if !isOver, !isNext, meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
                 Spacer(minLength: 4)
                 joinButton(for: meeting)
             }
         }
+        .opacity(isOver ? 0.4 : 1)
     }
 
     private struct DayGroup: Identifiable {
