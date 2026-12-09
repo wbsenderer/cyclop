@@ -16,6 +16,6 @@ labels: bug
 
 **Окружение**
 
-- Версия Cyclop (из релиза или `Scripts/version`):
+- Версия Krylo (из релиза или `Scripts/version`):
 - macOS:
 - Мак с вырезом или без, число дисплеев:

@@ -23,6 +23,15 @@ struct LiveActivityView: View {
     @State private var shown = false
     /// Bright colour of the current cover, for the equalizer.
     @State private var accent: Color = .white
+    /// A fresh hue per track, for the "random" glow.
+    @State private var randomHue = Double.random(in: 0..<1)
+
+    private var glowStyle: NotchGlow.Style {
+        NotchGlow.Style(rawValue: config.notchGlow) ?? .cover
+    }
+
+    /// Only around music: a timer is information, the glow is mood.
+    private var glows: Bool { shown && content == .music && glowStyle != .off }
 
     /// What the wings are about, most urgent first: a countdown that has just
     /// rung outranks one still running, which outranks the stopwatch, which
@@ -63,6 +72,20 @@ struct LiveActivityView: View {
     var body: some View {
         let width = notchSize.width + (shown ? 2 * wing : 0)
         ZStack {
+            // Under the black plate, so only what spills past its edge shows.
+            if glows {
+                NotchGlow(
+                    style: glowStyle,
+                    accent: accent,
+                    randomColor: Color(hue: randomHue, saturation: 0.85, brightness: 1),
+                    topRadius: radius,
+                    bottomRadius: Theme.collapsedBottomRadius + 3,
+                    isPlaying: media.isPlaying,
+                    bpm: config.glowSpeed,
+                    intensity: config.glowIntensity
+                )
+                .transition(.opacity)
+            }
             NotchShape(topRadius: radius, bottomRadius: Theme.collapsedBottomRadius + 3)
                 .fill(Color.black)
 
@@ -83,6 +106,10 @@ struct LiveActivityView: View {
         .animation(Self.animation, value: wing)
         .onAppear { updateAccent(media.artwork) }
         .onChange(of: media.artwork) { _, image in updateAccent(image) }
+        .onChange(of: media.track?.key) { _, _ in
+            withAnimation(.easeInOut(duration: 0.8)) { randomHue = Double.random(in: 0..<1) }
+        }
+        .animation(.easeInOut(duration: 0.5), value: glows)
         .task(id: wantsShow) {
             if wantsShow {
                 // A beat first: right after the panel closes, its own fold
@@ -228,5 +255,87 @@ private struct FinishedBell: View {
                 .foregroundStyle(Color.red)
                 .rotationEffect(.degrees(sin(t * 14) * 14), anchor: .top)
         }
+    }
+}
+
+/// Light spilling from the widened notch while music plays, pulsing like the
+/// ring on a speaker.
+///
+/// The pulse is a rhythm, not the music's: a kick at about 120 beats a minute
+/// over two slow waves. Following the real sound would mean capturing system
+/// audio for as long as anything plays — a permission and a cost out of
+/// proportion to a decoration.
+struct NotchGlow: View {
+    enum Style: String, CaseIterable, Identifiable {
+        case off, cover, rainbow, random
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .off: localized("Off")
+            case .cover: localized("Cover")
+            case .rainbow: localized("Rainbow")
+            case .random: localized("Random")
+            }
+        }
+    }
+
+    let style: Style
+    let accent: Color
+    let randomColor: Color
+    let topRadius: CGFloat
+    let bottomRadius: CGFloat
+    let isPlaying: Bool
+    /// Beats per minute of the pulse.
+    var bpm: Double = 120
+    /// 1 is the original strength; below dims and narrows, above widens and
+    /// brightens.
+    var intensity: Double = 1
+
+    private static let rainbow: [Color] = [
+        .red, .orange, .yellow, .green, .mint, .cyan, .blue, .purple, .pink, .red,
+    ]
+
+    var body: some View {
+        // Paused with the music: a still glow costs no frames at all.
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let beat = isPlaying ? Self.beat(at: t, bpm: bpm) : 0.35
+            let shape = NotchShape(topRadius: topRadius, bottomRadius: bottomRadius)
+            // Strength widens the halo in proportion and brightens it until
+            // it is fully opaque; past that, more width is all there is.
+            let k = intensity
+            ZStack {
+                shape
+                    .stroke(paint(at: t), lineWidth: 5 * k)
+                    .blur(radius: (9 + 9 * beat) * k)
+                    .opacity(min(1, (0.45 + 0.55 * beat) * min(k, 1.3)))
+                shape
+                    .stroke(paint(at: t), lineWidth: 1.6 * max(0.6, min(k, 1.5)))
+                    .blur(radius: 1.5)
+                    .opacity(min(1, (0.55 + 0.45 * beat) * min(k, 1.2)))
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func paint(at t: Double) -> AnyShapeStyle {
+        switch style {
+        case .rainbow:
+            AnyShapeStyle(AngularGradient(colors: Self.rainbow, center: .center, angle: .degrees(t * 80)))
+        case .random:
+            AnyShapeStyle(randomColor)
+        case .cover, .off:
+            AnyShapeStyle(accent)
+        }
+    }
+
+    /// 0…1: a sharp attack decaying within the beat, on top of two slow
+    /// waves so no two bars look alike.
+    private static func beat(at t: Double, bpm: Double) -> Double {
+        let phase = (t * bpm / 60).truncatingRemainder(dividingBy: 1)
+        let kick = exp(-phase * 5)
+        let swell = (sin(t * 1.7) + sin(t * 2.9 + 1.3)) / 4 + 0.5
+        return min(1, 0.6 * kick + 0.4 * swell)
     }
 }

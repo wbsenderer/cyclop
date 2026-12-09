@@ -1,36 +1,36 @@
 #!/bin/bash
-# Builds Cyclop.app without Xcode: SwiftPM produces the binary, this script
+# Builds Krylo.app without Xcode: SwiftPM produces the binary, this script
 # assembles the bundle around it and signs it — ad-hoc by default, with a
 # Developer ID when CODESIGN_IDENTITY names one.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="${1:-release}"
-APP="$ROOT/build/Cyclop.app"
+APP="$ROOT/build/Krylo.app"
 source "$ROOT/Scripts/sdk.sh"
 VERSION="$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version" 2>/dev/null || echo 0.1.0)"
 
 echo "==> swift build -c $CONFIG"
 swift build -c "$CONFIG" --package-path "$ROOT"
-BIN="$(swift build -c "$CONFIG" --package-path "$ROOT" --show-bin-path)/Cyclop"
+BIN="$(swift build -c "$CONFIG" --package-path "$ROOT" --show-bin-path)/Krylo"
 
 echo "==> assembling $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/Cyclop"
+cp "$BIN" "$APP/Contents/MacOS/Krylo"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Cyclop</string>
+    <key>CFBundleName</key><string>Krylo</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key>
     <array><string>en</string><string>ru</string></array>
-    <key>CFBundleDisplayName</key><string>Cyclop</string>
-    <key>CFBundleIdentifier</key><string>com.cyclop.app</string>
-    <key>CFBundleExecutable</key><string>Cyclop</string>
+    <key>CFBundleDisplayName</key><string>Krylo</string>
+    <key>CFBundleIdentifier</key><string>com.prspkn.krylo</string>
+    <key>CFBundleExecutable</key><string>Krylo</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
@@ -41,11 +41,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSSupportsAutomaticTermination</key><false/>
     <key>NSSupportsSuddenTermination</key><false/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Cyclop читает название текущего трека и управляет воспроизведением в Apple Music и Spotify.</string>
+    <string>Krylo читает название текущего трека и управляет воспроизведением в Apple Music и Spotify.</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>Cyclop показывает ближайшие встречи и кнопку подключения к ним.</string>
+    <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSCalendarsUsageDescription</key>
-    <string>Cyclop показывает ближайшие встречи и кнопку подключения к ним.</string>
+    <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSHumanReadableCopyright</key><string>MIT License</string>
 </dict>
 </plist>
@@ -71,8 +71,8 @@ echo "==> building Now Playing helper"
 clang -dynamiclib -fobjc-arc -O2 \
     -mmacosx-version-min=15.0 \
     -framework Foundation \
-    -o "$APP/Contents/Resources/libcyclopmedia.dylib" \
-    "$ROOT/Sources/CyclopMediaHelper/helper.m"
+    -o "$APP/Contents/Resources/libkrylomedia.dylib" \
+    "$ROOT/Sources/KryloMediaHelper/helper.m"
 
 # Подпись. Кем — решает CODESIGN_IDENTITY: пусто или «-» — ad-hoc, как для
 # любой локальной сборки; «Developer ID Application: …» — настоящая, с
@@ -109,13 +109,13 @@ xattr -cr "$APP"
 # Заметить это можно было только по возвращающимся запросам TCC — то есть у
 # того, кто уже поставил приложение.
 if [ "$IDENTITY" = "-" ]; then
-    codesign --force --sign - "$APP/Contents/Resources/libcyclopmedia.dylib"
+    codesign --force --sign - "$APP/Contents/Resources/libkrylomedia.dylib"
     codesign --force --sign - "$APP"
 else
     codesign --force --timestamp --sign "$IDENTITY" \
-        "$APP/Contents/Resources/libcyclopmedia.dylib"
+        "$APP/Contents/Resources/libkrylomedia.dylib"
     codesign --force --timestamp --options runtime \
-        --entitlements "$ROOT/Resources/Cyclop.entitlements" \
+        --entitlements "$ROOT/Resources/Krylo.entitlements" \
         --sign "$IDENTITY" "$APP"
 fi || {
     echo "!!! codesign не смог подписать бандл — см. вывод выше" >&2

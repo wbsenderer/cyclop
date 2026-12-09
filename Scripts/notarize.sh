@@ -9,8 +9,8 @@
 #   NOTARY_KEY_ID, NOTARY_ISSUER_ID, NOTARY_KEY_PATH
 #                       сам ключ .p8 и его идентификаторы (на раннере, из секретов).
 #
-#   Scripts/notarize.sh build/Cyclop.zip build/Cyclop.app
-#   Scripts/notarize.sh build/Cyclop-1.0.dmg
+#   Scripts/notarize.sh build/Krylo.zip build/Krylo.app
+#   Scripts/notarize.sh build/Krylo-1.0.dmg
 set -euo pipefail
 
 FILE="${1:?что нотаризовать}"

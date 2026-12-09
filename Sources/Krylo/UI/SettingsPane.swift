@@ -51,6 +51,23 @@ struct SettingsPane: View {
                             set: { config.liveActivity = $0 }
                         )
                     )
+                    glowRow
+                    glowSlider(
+                        symbol: "metronome",
+                        title: localized("Glow Speed"),
+                        value: Binding(get: { config.glowSpeed }, set: { config.glowSpeed = $0 }),
+                        range: ConfigStore.glowSpeedRange,
+                        step: 5,
+                        label: localized("%d BPM", Int(config.glowSpeed.rounded()))
+                    )
+                    glowSlider(
+                        symbol: "sun.max",
+                        title: localized("Glow Strength"),
+                        value: Binding(get: { config.glowIntensity }, set: { config.glowIntensity = $0 }),
+                        range: ConfigStore.glowIntensityRange,
+                        step: 0.1,
+                        label: "\(Int((config.glowIntensity * 100).rounded())) %"
+                    )
                 }
 
                 section(localized("Menu Bar Icon")) {
@@ -344,6 +361,76 @@ struct SettingsPane: View {
         .frame(height: 30)
     }
 
+    /// A slider under the glow switch; dimmed while there is no glow to tune.
+    private func glowSlider(
+        symbol: String,
+        title: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double,
+        label: String
+    ) -> some View {
+        let active = config.liveActivity && config.notchGlow != NotchGlow.Style.off.rawValue
+        return HStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            Slider(value: value, in: range, step: step)
+                .controlSize(.mini)
+                .tint(.white.opacity(0.7))
+                .frame(width: 120)
+            Text(verbatim: label)
+                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 70, alignment: .trailing)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 26)
+        .disabled(!active)
+        .opacity(active ? 1 : 0.4)
+    }
+
+    /// Light around the widened notch while music plays.
+    private var glowRow: some View {
+        let current = NotchGlow.Style(rawValue: config.notchGlow) ?? .cover
+        return HStack(spacing: 8) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Notch Glow"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            HStack(spacing: 3) {
+                ForEach(NotchGlow.Style.allCases) { style in
+                    let selected = style == current
+                    Button {
+                        config.notchGlow = style.rawValue
+                    } label: {
+                        Text(style.title)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .disabled(!config.liveActivity)
+            .opacity(config.liveActivity ? 1 : 0.4)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+    }
+
     /// The symbols on offer, then the user's own picture if there is one, then
     /// the button that asks for a new one.
     private var menuBarIconRow: some View {
@@ -355,8 +442,13 @@ struct SettingsPane: View {
                 iconChoice(selected: current == symbol) {
                     MenuBarIcon.select(symbol: symbol)
                 } label: {
-                    Image(systemName: symbol)
-                        .font(.system(size: 12, weight: .medium))
+                    if symbol == MenuBarIcon.feather {
+                        Image(nsImage: MenuBarIcon.featherImage())
+                            .renderingMode(.template)
+                    } else {
+                        Image(systemName: symbol)
+                            .font(.system(size: 12, weight: .medium))
+                    }
                 }
             }
             Spacer(minLength: 6)

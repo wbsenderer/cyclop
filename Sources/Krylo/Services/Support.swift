@@ -1,7 +1,8 @@
 import Foundation
 
-/// `~/Library/Application Support/Cyclop` — where everything Cyclop keeps of
-/// its own lives.
+/// `~/Library/Application Support/Krylo` — where everything the app keeps of
+/// its own lives. Moved there from `Cyclop` by `Migration` on the first launch
+/// under the new name.
 ///
 /// One place for the path, because four stores were each spelling out the same
 /// three lines: find the support directory, append the app's name, make sure it
@@ -14,7 +15,7 @@ enum Support {
     static let folder: URL = {
         let fm = FileManager.default
         let url = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Cyclop", isDirectory: true)
+            .appendingPathComponent("Krylo", isDirectory: true)
         try? fm.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()

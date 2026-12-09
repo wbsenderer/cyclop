@@ -30,7 +30,7 @@
 "Save Clipboard Screenshots" = "Сохранять скриншоты из буфера";
 "Watch Screenshots Folder" = "Отслеживать папку снимков";
 "Choose Screenshots Folder" = "Выбор папки для снимков";
-"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Cyclop будет следить за этой папкой и класть новые снимки на полку.";
+"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo будет следить за этой папкой и класть новые снимки на полку.";
 "Watch" = "Следить";
 "Show Screenshots Folder" = "Показать папку скриншотов";
 "Clear Screenshots Folder" = "Очистить папку снимков";
@@ -41,8 +41,8 @@
 "Show Config File" = "Показать файл конфигурации";
 "config.json is broken — click to open; nothing is overwritten" = "config.json не читается — нажми, чтобы открыть; поверх ничего не пишется";
 
-"Cyclop" = "Cyclop";
-"Quit Cyclop" = "Выйти из Cyclop";
+"Cyclop" = "Krylo";
+"Quit Cyclop" = "Выйти из Krylo";
 
 /* Полка */
 "Selected: %d" = "Выбрано: %d";
@@ -87,7 +87,7 @@
 "Join · %@" = "Подключиться · %@";
 "No other meetings this week" = "Других встреч на неделе нет";
 "See your next meetings" = "Показать ближайшие встречи";
-"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Нужен доступ к Календарю. Это единственное разрешение,\nкоторое просит Cyclop — и только для этой вкладки.";
+"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Нужен доступ к Календарю. Это единственное разрешение,\nкоторое просит Krylo — и только для этой вкладки.";
 "Continue" = "Продолжить";
 "Calendar access is off" = "Доступ к Календарю закрыт";
 "Settings → Privacy → Calendars" = "Настройки → Конфиденциальность → Календари";
@@ -194,3 +194,13 @@
 "full in %@" = "до полной %@";
 "Clear Script" = "Очистить текст";
 "Click again to clear" = "Нажми ещё раз, чтобы очистить";
+"The phone opens the link" = "Телефон откроет ссылку";
+"The phone opens a page with a Copy button" = "Телефон откроет страницу с кнопкой «Скопировать»";
+"Notch Glow" = "Свечение чёлки";
+"Off" = "Нет";
+"Cover" = "Обложка";
+"Rainbow" = "Радуга";
+"Random" = "Случайный";
+"Glow Speed" = "Скорость свечения";
+"Glow Strength" = "Сила свечения";
+"%d BPM" = "%d уд/мин";

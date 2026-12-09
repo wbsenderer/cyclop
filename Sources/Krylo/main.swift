@@ -2,6 +2,8 @@ import AppKit
 
 // Top-level code runs on the main thread; make that explicit for the compiler.
 MainActor.assumeIsolated {
+    // Before anything opens a file or reads a preference under the new name.
+    Migration.run()
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate

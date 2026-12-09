@@ -15,8 +15,9 @@ final class ScreenTools: ObservableObject {
     @Published private(set) var textResult: String?
     @Published private(set) var colorResult: (hex: String, color: NSColor)?
     @Published private(set) var busy: Tool?
-    /// Shown full-pane while set.
-    @Published private(set) var qr: (image: NSImage, text: String)?
+    /// Shown full-pane while set. `isLink` when the code opens the copied
+    /// address itself rather than the copy page.
+    @Published private(set) var qr: (image: NSImage, text: String, isLink: Bool)?
     /// Why the last attempt did not produce anything, keyed by tool.
     @Published private(set) var problem: (tool: Tool, message: String)?
 
@@ -141,17 +142,41 @@ final class ScreenTools: ObservableObject {
             problem = (.qr, localized("Copy a link or some text first"))
             return
         }
+        let isLink = Self.isLink(text)
+        let payload = isLink ? text : Self.copyPageURL(for: text)
         // Past this a code still forms, but has so many modules that a phone
         // camera at arm's length cannot resolve them.
-        guard text.utf8.count <= 1200 else {
+        guard payload.utf8.count <= 1200, let image = Self.qrImage(for: payload) else {
             problem = (.qr, localized("Too long for a QR code"))
             return
         }
-        guard let image = Self.qrImage(for: text) else {
-            problem = (.qr, localized("Too long for a QR code"))
-            return
-        }
-        qr = (image, text)
+        qr = (image, text, isLink)
+    }
+
+    /// A phone camera knows what to do with an address — open it — and with
+    /// nothing else: plain text in a code only offers a web search for it. So
+    /// a link goes in as it is, and anything else goes to a one-page site
+    /// with a Copy button.
+    ///
+    /// The text rides in the fragment, after `#`, which a browser never sends
+    /// to the server: the page is a static file on GitHub Pages and reads the
+    /// text out of its own address on the phone.
+    nonisolated static let copyPage = "https://wbsenderer.github.io/krylo/"
+
+    nonisolated private static func isLink(_ text: String) -> Bool {
+        guard !text.contains(where: \.isWhitespace),
+              let url = URL(string: text),
+              let scheme = url.scheme?.lowercased()
+        else { return false }
+        return ["http", "https", "mailto", "tel", "sms", "facetime"].contains(scheme)
+    }
+
+    nonisolated private static func copyPageURL(for text: String) -> String {
+        let base64url = Data(text.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        return copyPage + "#" + base64url
     }
 
     func closeQR() {
