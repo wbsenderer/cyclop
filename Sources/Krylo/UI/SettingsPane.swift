@@ -51,6 +51,7 @@ struct SettingsPane: View {
                             set: { config.liveActivity = $0 }
                         )
                     )
+                    companionRow
                     glowRow
                     glowSlider(
                         symbol: "metronome",
@@ -393,6 +394,60 @@ struct SettingsPane: View {
         .frame(height: 26)
         .disabled(!active)
         .opacity(active ? 1 : 0.4)
+    }
+
+    /// What sits left in the folded notch while music plays; a GIF pick asks
+    /// for the file right away, and offers to swap it later.
+    private var companionRow: some View {
+        let current = NotchCompanion(rawValue: config.notchCompanion) ?? .cover
+        return HStack(spacing: 8) {
+            Image(systemName: "figure.dance")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Left of Notch"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            HStack(spacing: 3) {
+                ForEach(NotchCompanion.allCases) { option in
+                    let selected = option == current
+                    Button {
+                        if option == .gif && config.notchGIF.isEmpty {
+                            NotchGIF.choose()
+                        } else {
+                            config.notchCompanion = option.rawValue
+                        }
+                    } label: {
+                        Text(option.title)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+                if current == .gif {
+                    Button {
+                        NotchGIF.choose()
+                    } label: {
+                        Image(systemName: "folder")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(Theme.secondary)
+                            .frame(width: 22, height: 20)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(localized("Choose GIF…"))
+                }
+            }
+            .disabled(!config.liveActivity)
+            .opacity(config.liveActivity ? 1 : 0.4)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
     }
 
     /// Light around the widened notch while music plays.

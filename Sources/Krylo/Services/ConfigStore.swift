@@ -39,6 +39,8 @@ final class ConfigStore: ObservableObject {
         var notchGlow = "cover"
         var glowSpeed: Double = 120
         var glowIntensity: Double = 1
+        var notchCompanion = "cover"
+        var notchGIF = ""
 
         init() {}
 
@@ -63,6 +65,8 @@ final class ConfigStore: ObservableObject {
             notchGlow = try c.decodeIfPresent(String.self, forKey: .notchGlow) ?? d.notchGlow
             glowSpeed = try c.decodeIfPresent(Double.self, forKey: .glowSpeed) ?? d.glowSpeed
             glowIntensity = try c.decodeIfPresent(Double.self, forKey: .glowIntensity) ?? d.glowIntensity
+            notchCompanion = try c.decodeIfPresent(String.self, forKey: .notchCompanion) ?? d.notchCompanion
+            notchGIF = try c.decodeIfPresent(String.self, forKey: .notchGIF) ?? d.notchGIF
         }
     }
 
@@ -200,6 +204,26 @@ final class ConfigStore: ObservableObject {
     }
 
     static let glowIntensityRange: ClosedRange<Double> = 0.3...2
+
+    /// `NotchCompanion.rawValue`: cover, penguin or GIF in the left wing.
+    var notchCompanion: String {
+        get { value.notchCompanion }
+        set {
+            objectWillChange.send()
+            value.notchCompanion = newValue
+            persist()
+        }
+    }
+
+    /// File name of the picked GIF inside the support folder; empty for none.
+    var notchGIF: String {
+        get { value.notchGIF }
+        set {
+            objectWillChange.send()
+            value.notchGIF = newValue
+            persist()
+        }
+    }
 
     /// What the slider offers, and so all `openDelay` can be.
     static let openDelayRange: ClosedRange<Double> = 0.05...0.6

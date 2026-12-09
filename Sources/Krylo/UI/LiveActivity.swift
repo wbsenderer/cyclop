@@ -146,6 +146,30 @@ struct LiveActivityView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.green)
         case .music, nil:
+            companion
+        }
+    }
+
+    /// The cover, the penguin, or the user's GIF — the cover whenever the
+    /// other two have nothing to show.
+    @ViewBuilder
+    private var companion: some View {
+        let side = max(12, notchSize.height - 10)
+        switch NotchCompanion(rawValue: config.notchCompanion) ?? .cover {
+        case .penguin:
+            DancingPenguin(look: .flat, isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
+                .frame(width: side + 2, height: side + 2)
+        case .penguin3D:
+            DancingPenguin(look: .shaded, isPlaying: media.isPlaying && shown, bpm: config.glowSpeed)
+                .frame(width: side + 2, height: side + 2)
+        case .gif:
+            if let url = NotchGIF.file {
+                AnimatedGIF(url: url)
+                    .frame(width: side, height: side)
+            } else {
+                artwork
+            }
+        case .cover:
             artwork
         }
     }
