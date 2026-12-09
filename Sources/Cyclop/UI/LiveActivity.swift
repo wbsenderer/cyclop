@@ -19,6 +19,8 @@ struct LiveActivityView: View {
     /// two tracks — playback stops for a moment — does not fold the wings and
     /// open them again.
     @State private var shown = false
+    /// Bright colour of the current cover, for the equalizer.
+    @State private var accent: Color = .white
 
     private var wantsShow: Bool {
         config.liveActivity && !isOpen && media.track != nil && media.isPlaying
@@ -39,7 +41,7 @@ struct LiveActivityView: View {
                 artwork
                     .frame(width: wing, height: notchSize.height)
                 Spacer(minLength: 0)
-                EqualizerBars(isAnimating: media.isPlaying, color: Color.white.opacity(0.85))
+                LiveEqualizer(isPlaying: media.isPlaying && shown, color: accent)
                     .frame(width: wing, height: notchSize.height)
             }
             .padding(.horizontal, radius)
@@ -48,8 +50,15 @@ struct LiveActivityView: View {
         .frame(width: width + 2 * radius, height: notchSize.height)
         .opacity(shown ? 1 : 0)
         .allowsHitTesting(false)
+        .onAppear { updateAccent(media.artwork) }
+        .onChange(of: media.artwork) { _, image in updateAccent(image) }
         .task(id: wantsShow) {
             if wantsShow {
+                // A beat first: right after the panel closes, its own fold
+                // would swallow the growth, and the wings would seem to have
+                // simply been there.
+                try? await Task.sleep(for: .milliseconds(350))
+                if Task.isCancelled { return }
                 withAnimation(Self.animation) { shown = true }
                 return
             }
@@ -63,7 +72,12 @@ struct LiveActivityView: View {
         }
     }
 
-    private static let animation = Animation.spring(response: 0.38, dampingFraction: 0.82)
+    private static let animation = Animation.spring(response: 0.42, dampingFraction: 0.72)
+
+    private func updateAccent(_ image: NSImage?) {
+        guard let image, let color = ArtworkPalette.accent(from: image) else { return }
+        withAnimation(.easeInOut(duration: 0.5)) { accent = color }
+    }
 
     @ViewBuilder
     private var artwork: some View {
@@ -84,5 +98,44 @@ struct LiveActivityView: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+    }
+}
+
+/// Bars for the folded notch, moved by a clock rather than by a repeating
+/// animation.
+///
+/// A `repeatForever` animation starts only when its value changes while the
+/// view is on screen, and the folded notch is built long before anything
+/// plays — so the bars stood still. A timeline just draws the next frame, and
+/// pauses itself, costing nothing, whenever the music stops.
+struct LiveEqualizer: View {
+    let isPlaying: Bool
+    let color: Color
+
+    private static let speeds: [Double] = [5.3, 7.1, 6.2, 8.3]
+    private static let phases: [Double] = [0, 1.4, 2.3, 0.8]
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .center, spacing: 2) {
+                ForEach(0..<4, id: \.self) { index in
+                    Capsule()
+                        .fill(color)
+                        .frame(width: 2.5, height: height(index, at: t))
+                }
+            }
+            .frame(height: 14)
+        }
+    }
+
+    /// Two sines per bar at unrelated speeds, so the pattern never visibly
+    /// repeats. Flat at the bottom while paused.
+    private func height(_ index: Int, at t: Double) -> CGFloat {
+        guard isPlaying else { return 3 }
+        let speed = Self.speeds[index]
+        let phase = Self.phases[index]
+        let wave = (sin(t * speed + phase) + sin(t * speed * 0.57 + phase * 2)) / 2
+        return 3 + CGFloat((wave + 1) / 2) * 11
     }
 }

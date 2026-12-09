@@ -124,8 +124,25 @@ struct PanelBackgroundView: View {
 enum ArtworkPalette {
     private static let side = 6
 
+    /// One bright colour of the cover, for something small drawn on black:
+    /// the most vivid sample, lifted to near-full brightness. White for a grey
+    /// cover, where any hue would be invented.
+    @MainActor
+    static func accent(from image: NSImage) -> Color? {
+        guard let samples = sampled(from: image) else { return nil }
+        let best = samples.max { $0.s * $0.b < $1.s * $1.b }!
+        guard best.s > 0.15 else { return .white }
+        return Color(hue: Double(best.h), saturation: Double(min(max(best.s, 0.45), 0.75)), brightness: 0.98)
+    }
+
     @MainActor
     static func colors(from image: NSImage) -> [Color]? {
+        guard let samples = sampled(from: image) else { return nil }
+        return pick(from: samples)
+    }
+
+    @MainActor
+    private static func sampled(from image: NSImage) -> [(h: CGFloat, s: CGFloat, b: CGFloat)]? {
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
               let space = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(
@@ -162,8 +179,10 @@ enum ArtworkPalette {
                 samples.append((h, s, b))
             }
         }
-        guard !samples.isEmpty else { return nil }
+        return samples.isEmpty ? nil : samples
+    }
 
+    private static func pick(from samples: [(h: CGFloat, s: CGFloat, b: CGFloat)]) -> [Color] {
         // Most vivid: saturated and not near-black.
         let first = samples.max { $0.s * $0.b < $1.s * $1.b }!
         // Furthest in hue from the first, weighted by how much colour it has.
