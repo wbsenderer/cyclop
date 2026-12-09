@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Krylo · текст с Мака</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+    font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #241a44, #0e1a2c); color: #f4f2fa;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #a99fc7; margin: 0 0 14px; }
+  #text {
+    flex: 1; margin: 0; padding: 16px; border-radius: 16px; overflow: auto;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1);
+    white-space: pre-wrap; word-break: break-word; user-select: text; -webkit-user-select: text;
+  }
+  button {
+    margin-top: 16px; width: 100%; padding: 17px; border: 0; border-radius: 14px;
+    font: inherit; font-weight: 600; color: #160f2b; background: #f4f2fa; cursor: pointer;
+  }
+  button.done { background: #5ee0a0; }
+  .note { margin-top: 12px; font-size: 13px; color: #8f87ab; text-align: center; }
+</style>
+</head>
+<body>
+<h1>Текст с Мака</h1>
+<pre id="text"></pre>
+<button id="copy" type="button">Скопировать</button>
+<p class="note">Текст пришёл в самой ссылке, после «#». Эта часть адреса не отправляется на сервер — её читает только твой браузер.</p>
+<script>
+  // The text travels in the fragment: base64url of its UTF-8 bytes.
+  function decode(fragment) {
+    var b64 = fragment.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4) b64 += "=";
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  var box = document.getElementById("text"), button = document.getElementById("copy");
+  var text = "";
+  try { text = decode(location.hash.slice(1)); } catch (e) { text = ""; }
+  if (!text) { box.textContent = "Здесь пусто: откройте страницу по QR-коду из Krylo."; button.hidden = true; }
+  else { box.textContent = text; }
+
+  function fallbackCopy() {
+    var area = document.createElement("textarea");
+    area.value = text; area.setAttribute("readonly", ""); area.style.position = "fixed"; area.style.opacity = "0";
+    document.body.appendChild(area); area.select(); area.setSelectionRange(0, text.length);
+    var ok = false; try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(area); return ok;
+  }
+  function done() { button.textContent = "Скопировано ✓"; button.classList.add("done"); }
+  button.addEventListener("click", function () {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { if (fallbackCopy()) done(); });
+    } else if (fallbackCopy()) { done(); }
+  });
+</script>
+</body>
+</html>
