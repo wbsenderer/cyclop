@@ -221,8 +221,6 @@
 "No Schedule" = "No Schedule";
 "Loading schedule…" = "Loading schedule…";
 "Can't reach the schedule site" = "Can't reach the schedule site";
-"Off at %@ · in %@" = "Off at %@ · in %@";
-"On at %@ · in %@" = "On at %@ · in %@";
 "No more outages scheduled" = "No more outages scheduled";
 "No outages scheduled" = "No outages scheduled";
 "No schedule for tomorrow yet" = "No schedule for tomorrow yet";
@@ -244,3 +242,10 @@
 "Auto" = "Auto";
 "The language changes after a restart" = "The language changes after a restart";
 "Restart" = "Restart";
+"until it goes" = "until it goes";
+"until it's back" = "until it's back";
+"off at %@" = "off at %@";
+"on at %@" = "on at %@";
+"Notify Before a Cut" = "Notify Before a Cut";
+"Power goes off in %d min" = "Power goes off in %d min";
+"Queue %@ · %@" = "Queue %@ · %@";

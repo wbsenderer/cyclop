@@ -100,6 +100,11 @@ struct SettingsPane: View {
                         title: localized("Warn in the Notch"),
                         isOn: Binding(get: { config.powerWarnInNotch }, set: { config.powerWarnInNotch = $0 })
                     )
+                    toggleRow(
+                        symbol: "bell.badge",
+                        title: localized("Notify Before a Cut"),
+                        isOn: Binding(get: { config.powerNotify }, set: { config.powerNotify = $0 })
+                    )
                     powerWarnRow
                     toggleRow(
                         symbol: "bolt.slash",
@@ -562,7 +567,7 @@ struct SettingsPane: View {
     }
 
     private var powerWarnRow: some View {
-        let available = config.liveActivity && config.powerWarnInNotch
+        let available = (config.liveActivity && config.powerWarnInNotch) || config.powerNotify
         return HStack(spacing: 8) {
             Image(systemName: "timer")
                 .font(.system(size: 11, weight: .medium))

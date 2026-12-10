@@ -28,7 +28,7 @@ folded notch widens to show the cover and an equalizer.
 | **Clipboard** | The last 40 copies, in memory only; a click puts one back. Password managers' entries are never kept |
 | **Snippets** | Your own list of things you are tired of typing. A click copies one. Kept in `snippets.json`, editable by hand |
 | **Calendar** | The next meeting with a countdown and a join button (Meet, Zoom, Teams and others). On the right, the whole of today (past ones dimmed, the current one marked) and the week ahead, by day. An account switcher (every Google account, iCloud, …) with names of your own, a calendar picker and a refresh button |
-| **Power** | Scheduled power cuts for your Prykarpattyaoblenergo queue (2.2 by default): power on or off right now with a countdown to the switch, today and tomorrow as 24-hour bars with every cut listed and the hours without power totalled. A changed schedule is flagged with what it was before. Refreshed every 15 minutes |
+| **Power** | Scheduled power cuts for your Prykarpattyaoblenergo queue (2.2 by default): a ring counting down to the next switch (green to the cut, red to the return), today as a timeline with hours, the past dimmed and the next cut picked out, tomorrow in a line under it. A changed schedule is flagged with what it was before. Optional macOS notification before each cut. Refreshed every 15 minutes |
 | **Translate** | Type on the left, the translation appears on the right — offline, using macOS. Direction from the script: Russian ↔ English |
 | **Currency** | An amount on one side, another currency on the other; daily rates over the network, hourly and only while the tab is on |
 | **Notes** | Scratch notes: jot down, come back, delete; blank ones sweep themselves out |

@@ -45,6 +45,7 @@ final class ConfigStore: ObservableObject {
         var powerWarnMinutes = 10
         var powerWarnInNotch = true
         var powerShowWhileOff = false
+        var powerNotify = true
 
         init() {}
 
@@ -75,6 +76,7 @@ final class ConfigStore: ObservableObject {
             powerWarnMinutes = try c.decodeIfPresent(Int.self, forKey: .powerWarnMinutes) ?? d.powerWarnMinutes
             powerWarnInNotch = try c.decodeIfPresent(Bool.self, forKey: .powerWarnInNotch) ?? d.powerWarnInNotch
             powerShowWhileOff = try c.decodeIfPresent(Bool.self, forKey: .powerShowWhileOff) ?? d.powerShowWhileOff
+            powerNotify = try c.decodeIfPresent(Bool.self, forKey: .powerNotify) ?? d.powerNotify
         }
     }
 
@@ -247,6 +249,12 @@ final class ConfigStore: ObservableObject {
     var powerWarnInNotch: Bool {
         get { value.powerWarnInNotch }
         set { objectWillChange.send(); value.powerWarnInNotch = newValue; persist() }
+    }
+
+    /// A macOS notification before each cut, as early as the notch warning.
+    var powerNotify: Bool {
+        get { value.powerNotify }
+        set { objectWillChange.send(); value.powerNotify = newValue; persist() }
     }
 
     /// The folded notch shows when the power is due back while it is off.
