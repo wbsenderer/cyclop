@@ -33,8 +33,8 @@ enum NotchCompanion: String, CaseIterable, Identifiable {
 ///
 /// Authored on a 100 × 100 canvas. On each beat it leans to the other side,
 /// bobs up between beats, flaps, lifts the foot it is leaning away from, and
-/// blinks now and then. Standing still it does not move at all: the timeline
-/// is paused, so a penguin kept out all day next to the clock costs nothing.
+/// blinks now and then. When it is not dancing the timeline is paused, so it
+/// costs nothing.
 struct DancingPenguin: View {
     let isPlaying: Bool
     /// Beats per minute — the glow's speed, so the two keep time together.

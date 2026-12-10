@@ -70,10 +70,11 @@ struct LiveActivityView: View {
         return outage
     }
 
-    /// The penguin dances to the music and stands still next to the clock:
-    /// a whole day of dancing to nothing would be a whole day of frames.
+    /// The penguin dances with the music, and on its own next to the clock —
+    /// standing still it looked broken. About 30 frames a second of a tiny
+    /// canvas: a fraction of a percent of CPU.
     private var dancing: Bool {
-        shown && content == .music && media.isPlaying
+        shown && (content == .idle || (content == .music && media.isPlaying))
     }
 
     private var wantsShow: Bool {
