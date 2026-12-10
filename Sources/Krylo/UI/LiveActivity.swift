@@ -313,42 +313,17 @@ struct LiveActivityView: View {
     }
 }
 
-/// Bars for the folded notch, moved by a clock rather than by a repeating
-/// animation.
-///
-/// A `repeatForever` animation starts only when its value changes while the
-/// view is on screen, and the folded notch is built long before anything
-/// plays — so the bars stood still. A timeline just draws the next frame, and
-/// pauses itself, costing nothing, whenever the music stops.
+/// Bars for the folded notch. Once a timeline, redrawn by the app thirty
+/// times a second; now Core Animation keyframes, started when the bars reach
+/// the screen, so the app sleeps while they move.
 struct LiveEqualizer: View {
     let isPlaying: Bool
     let color: Color
 
-    private static let speeds: [Double] = [5.3, 7.1, 6.2, 8.3]
-    private static let phases: [Double] = [0, 1.4, 2.3, 0.8]
-
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(0..<4, id: \.self) { index in
-                    Capsule()
-                        .fill(color)
-                        .frame(width: 2.5, height: height(index, at: t))
-                }
-            }
+        // Core Animation plays the bars; see `LayerAnimations.swift`.
+        LayerEqualizer(isPlaying: isPlaying, color: color)
             .frame(height: 14)
-        }
-    }
-
-    /// Two sines per bar at unrelated speeds, so the pattern never visibly
-    /// repeats. Flat at the bottom while paused.
-    private func height(_ index: Int, at t: Double) -> CGFloat {
-        guard isPlaying else { return 3 }
-        let speed = Self.speeds[index]
-        let phase = Self.phases[index]
-        let wave = (sin(t * speed + phase) + sin(t * speed * 0.57 + phase * 2)) / 2
-        return 3 + CGFloat((wave + 1) / 2) * 11
     }
 }
 
@@ -399,51 +374,23 @@ struct NotchGlow: View {
     /// brightens.
     var intensity: Double = 1
 
-    private static let rainbow: [Color] = [
-        .red, .orange, .yellow, .green, .mint, .cyan, .blue, .purple, .pink, .red,
-    ]
+    /// Room around the outline for the halo to spill into.
+    private static let margin: CGFloat = 48
 
     var body: some View {
-        // Paused with the music: a still glow costs no frames at all.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let beat = isPlaying ? Self.beat(at: t, bpm: bpm) : 0.35
-            let shape = NotchShape(topRadius: topRadius, bottomRadius: bottomRadius)
-            // Strength widens the halo in proportion and brightens it until
-            // it is fully opaque; past that, more width is all there is.
-            let k = intensity
-            ZStack {
-                shape
-                    .stroke(paint(at: t), lineWidth: 5 * k)
-                    .blur(radius: (9 + 9 * beat) * k)
-                    .opacity(min(1, (0.45 + 0.55 * beat) * min(k, 1.3)))
-                shape
-                    .stroke(paint(at: t), lineWidth: 1.6 * max(0.6, min(k, 1.5)))
-                    .blur(radius: 1.5)
-                    .opacity(min(1, (0.55 + 0.45 * beat) * min(k, 1.2)))
-            }
-        }
+        // Core Animation plays the pulse; see `LayerAnimations.swift`.
+        LayerGlow(
+            style: style,
+            color: style == .random ? randomColor : accent,
+            topRadius: topRadius,
+            bottomRadius: bottomRadius,
+            isPlaying: isPlaying,
+            bpm: bpm,
+            intensity: intensity,
+            margin: Self.margin
+        )
+        .padding(-Self.margin)
         .allowsHitTesting(false)
-    }
-
-    private func paint(at t: Double) -> AnyShapeStyle {
-        switch style {
-        case .rainbow:
-            AnyShapeStyle(AngularGradient(colors: Self.rainbow, center: .center, angle: .degrees(t * 80)))
-        case .random:
-            AnyShapeStyle(randomColor)
-        case .cover, .off:
-            AnyShapeStyle(accent)
-        }
-    }
-
-    /// 0…1: a sharp attack decaying within the beat, on top of two slow
-    /// waves so no two bars look alike.
-    private static func beat(at t: Double, bpm: Double) -> Double {
-        let phase = (t * bpm / 60).truncatingRemainder(dividingBy: 1)
-        let kick = exp(-phase * 5)
-        let swell = (sin(t * 1.7) + sin(t * 2.9 + 1.3)) / 4 + 0.5
-        return min(1, 0.6 * kick + 0.4 * swell)
     }
 }
 
