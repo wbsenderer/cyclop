@@ -33,21 +33,17 @@ enum NotchCompanion: String, CaseIterable, Identifiable {
 ///
 /// Authored on a 100 × 100 canvas. On each beat it leans to the other side,
 /// bobs up between beats, flaps, lifts the foot it is leaning away from, and
-/// blinks now and then. When it is not dancing the timeline is paused, so it
-/// costs nothing.
+/// blinks now and then.
 struct DancingPenguin: View {
     let isPlaying: Bool
     /// Beats per minute — the glow's speed, so the two keep time together.
     var bpm: Double = 120
 
+    /// Drawn once into frames, played by Core Animation — see
+    /// `LayerAnimations.swift` for why not a timeline.
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isPlaying)) { context in
-            let time = context.date.timeIntervalSinceReferenceDate
-            Canvas { ctx, size in
-                Self.drawFlat(in: &ctx, size: size, time: time, bpm: bpm, dancing: isPlaying)
-            }
-        }
-        .allowsHitTesting(false)
+        LayerPenguin(dancing: isPlaying, bpm: bpm)
+            .allowsHitTesting(false)
     }
 
     private static func ellipse(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
@@ -61,12 +57,13 @@ struct DancingPenguin: View {
     private static let flatOrange = Color(red: 1, green: 0.65, blue: 0.19)
     private static let flatBlush = Color(red: 1, green: 0.56, blue: 0.66).opacity(0.65)
 
-    private static func drawFlat(
+    static func drawFlat(
         in ctx: inout GraphicsContext,
         size: CGSize,
         time: TimeInterval,
         bpm: Double,
-        dancing: Bool
+        dancing: Bool,
+        eyesClosed: Bool? = nil
     ) {
         let scale = min(size.width, size.height) / 100
         ctx.translateBy(x: (size.width - 100 * scale) / 2, y: (size.height - 100 * scale) / 2)
@@ -108,7 +105,7 @@ struct DancingPenguin: View {
         ctx.fill(ellipse(50, 41, 21, 15), with: .color(flatCream))
 
         // Eyes — shut for a moment every few seconds
-        let blinking = time.truncatingRemainder(dividingBy: 3.7) < 0.13
+        let blinking = eyesClosed ?? (time.truncatingRemainder(dividingBy: 3.7) < 0.13)
         let ink = Color(white: 0.07)
         if blinking {
             ctx.fill(Path(CGRect(x: 37.8, y: 37.2, width: 8.4, height: 1.8)), with: .color(ink))
