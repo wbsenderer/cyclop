@@ -216,7 +216,7 @@ Sources/Krylo
 │   ├── ScreenTools.swift         текст с экрана, пипетка, QR
 │   └── Translator.swift, CurrencyStore.swift, TeleprompterStore.swift, …
 └── UI/
-    ├── NotchContentView.swift, SettingsPane.swift, панели вкладок
+    ├── NotchContentView.swift, панели вкладок; Settings*.swift — настройки по разделам
     ├── PanelBackground.swift     фон панели и цвета обложки
     ├── LiveActivity.swift        раздвинутая чёлка и свечение
     └── NotchCompanion.swift      пингвин

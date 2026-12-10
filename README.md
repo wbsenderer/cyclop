@@ -211,7 +211,7 @@ Sources/Krylo
 │   ├── ScreenTools.swift         text from screen, colour picker, QR
 │   └── Translator.swift, CurrencyStore.swift, TeleprompterStore.swift, …
 └── UI/
-    ├── NotchContentView.swift, SettingsPane.swift, the tab panes
+    ├── NotchContentView.swift, the tab panes; Settings*.swift — settings by section
     ├── PanelBackground.swift     panel background and cover colours
     ├── LiveActivity.swift        the widened notch and the glow
     └── NotchCompanion.swift      the penguin
