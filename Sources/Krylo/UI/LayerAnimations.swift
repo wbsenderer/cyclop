@@ -18,6 +18,16 @@ private extension Color {
     var cg: CGColor { NSColor(self).usingColorSpace(.sRGB)?.cgColor ?? NSColor(self).cgColor }
 }
 
+/// Core Animation runs at the display's own rate — 120 Hz on a ProMotion
+/// screen — unless told otherwise, and every one of those frames is work for
+/// WindowServer. A bar, a penguin and a soft glow read as smooth at 24–30.
+private extension CAAnimation {
+    func capped(at fps: Float) -> Self {
+        preferredFrameRateRange = CAFrameRateRange(minimum: 8, maximum: fps, preferred: fps)
+        return self
+    }
+}
+
 /// A plain layer-hosting view: the layers are ours, AppKit only places it.
 class LayerHostView: NSView {
     override init(frame: NSRect) {
@@ -139,7 +149,7 @@ final class EqualizerView: LayerHostView {
             animation.duration = Self.period
             animation.repeatCount = .infinity
             animation.calculationMode = .linear
-            bar.add(animation, forKey: "dance")
+            bar.add(animation.capped(at: 30), forKey: "dance")
         }
     }
 }
@@ -219,7 +229,8 @@ final class PenguinView: LayerHostView {
         // One sway is two beats.
         animation.duration = Double(Self.sways) * 2 * 60 / max(bpm, 30)
         animation.repeatCount = .infinity
-        sprite.add(animation, forKey: "dance")
+        // The frames change 24 times a sway at most; no point drawing more.
+        sprite.add(animation.capped(at: 24), forKey: "dance")
     }
 
     @MainActor
@@ -433,8 +444,21 @@ final class GlowView: LayerHostView {
 
         // Still: the resting values the old glow had with nothing playing.
         let rest = 0.35
-        haloTarget.shadowRadius = Self.haloRadius(rest, k)
-        haloTarget.shadowOpacity = Self.haloOpacity(rest, k)
+        // A fixed, mid-pulse radius; the beat is carried by opacity alone.
+        for shadowed in [halo, maskHalo] {
+            shadowed.shadowRadius = Self.haloRadius(0.5, k)
+            shadowed.shadowOpacity = 1
+            shadowed.opacity = 1
+            shadowed.shouldRasterize = true
+            shadowed.rasterizationScale = window?.backingScaleFactor ?? 2
+        }
+        // The thin line has its own small blur: rasterized too, so fading
+        // it is a fade and not a redraw.
+        for stroke in [line, maskLine] {
+            stroke.shouldRasterize = true
+            stroke.rasterizationScale = window?.backingScaleFactor ?? 2
+        }
+        haloTarget.opacity = Self.haloOpacity(rest, k)
         lineTarget.opacity = Self.lineOpacity(rest, k)
         CATransaction.commit()
 
@@ -458,10 +482,12 @@ final class GlowView: LayerHostView {
             animation.duration = loop
             animation.repeatCount = .infinity
             animation.calculationMode = .linear
-            return animation
+            return animation.capped(at: 30)
         }
-        haloTarget.add(keyframes("shadowRadius") { Double(Self.haloRadius($0, k)) }, forKey: "beat.radius")
-        haloTarget.add(keyframes("shadowOpacity") { Double(Self.haloOpacity($0, k)) }, forKey: "beat.opacity")
+        // Opacity only: the halo is rasterized once, and fading a finished
+        // bitmap is the cheapest thing a compositor does. Moving the blur
+        // radius instead made WindowServer re-blur it every frame.
+        haloTarget.add(keyframes("opacity") { Double(Self.haloOpacity($0, k)) }, forKey: "beat.opacity")
         lineTarget.add(keyframes("opacity") { Double(Self.lineOpacity($0, k)) }, forKey: "beat.opacity")
 
         if s.rainbow {
@@ -471,7 +497,7 @@ final class GlowView: LayerHostView {
             turn.toValue = -2 * Double.pi
             turn.duration = 360.0 / 80
             turn.repeatCount = .infinity
-            rainbowGradient.add(turn, forKey: "turn")
+            rainbowGradient.add(turn.capped(at: 30), forKey: "turn")
         }
     }
 
