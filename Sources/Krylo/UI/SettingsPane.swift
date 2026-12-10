@@ -18,6 +18,7 @@ struct SettingsPane: View {
     @State private var allDisplays = NotchGeometry.showsOnAllDisplays
     @State private var fullSizeNotch = NotchGeometry.drawsFullSizeNotch
     @State private var openDelay = ConfigStore.shared.openDelay
+    @State private var language = InterfaceLanguage.chosen
     @State private var watchScreenshotFolder = false
     @State private var screenshotUsage: (files: Int, bytes: Int64) = (0, 0)
 
@@ -39,6 +40,10 @@ struct SettingsPane: View {
                         isOn: menuBarIconVisibleBinding
                     )
                     openDelayRow
+                    languageRow
+                    if language != InterfaceLanguage.launched {
+                        restartRow
+                    }
                 }
 
                 section(localized("Background")) {
@@ -52,7 +57,7 @@ struct SettingsPane: View {
                         )
                     )
                     companionRow
-                    companionAlwaysRow
+                    clockRow
                     glowRow
                     glowSlider(
                         symbol: "metronome",
@@ -412,10 +417,9 @@ struct SettingsPane: View {
         .opacity(active ? 1 : 0.4)
     }
 
-    /// What sits left in the folded notch while music plays; a GIF pick asks
-    /// for the file right away, and offers to swap it later.
+    /// What sits left in the folded notch while music plays.
     private var companionRow: some View {
-        let current = NotchCompanion(rawValue: config.notchCompanion) ?? .cover
+        let current = NotchCompanion.current
         return HStack(spacing: 8) {
             Image(systemName: "figure.dance")
                 .font(.system(size: 11, weight: .medium))
@@ -429,11 +433,7 @@ struct SettingsPane: View {
                 ForEach(NotchCompanion.allCases) { option in
                     let selected = option == current
                     Button {
-                        if option == .gif && config.notchGIF.isEmpty {
-                            NotchGIF.choose()
-                        } else {
-                            config.notchCompanion = option.rawValue
-                        }
+                        config.notchCompanion = option.rawValue
                     } label: {
                         Text(option.title)
                             .font(.system(size: 10.5, weight: .medium))
@@ -445,19 +445,6 @@ struct SettingsPane: View {
                     }
                     .buttonStyle(.plain)
                 }
-                if current == .gif {
-                    Button {
-                        NotchGIF.choose()
-                    } label: {
-                        Image(systemName: "folder")
-                            .font(.system(size: 10.5, weight: .medium))
-                            .foregroundStyle(Theme.secondary)
-                            .frame(width: 22, height: 20)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(localized("Choose GIF…"))
-                }
             }
             .disabled(!config.liveActivity)
             .opacity(config.liveActivity ? 1 : 0.4)
@@ -466,17 +453,75 @@ struct SettingsPane: View {
         .frame(height: 28)
     }
 
-    /// Only for the penguin and the GIF: a cover needs music to exist.
-    private var companionAlwaysRow: some View {
-        let available = config.liveActivity
-            && (NotchCompanion(rawValue: config.notchCompanion) ?? .cover) != .cover
-        return toggleRow(
-            symbol: "infinity",
-            title: localized("Keep It There Without Music"),
-            isOn: Binding(get: { config.companionAlways }, set: { config.companionAlways = $0 })
+    /// Native names, so the way back is readable from any language.
+    private var languageRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "globe")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Language"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            HStack(spacing: 3) {
+                ForEach(InterfaceLanguage.allCases) { option in
+                    let selected = option == language
+                    Button {
+                        InterfaceLanguage.choose(option)
+                        language = option
+                    } label: {
+                        Text(verbatim: option.title)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+    }
+
+    private var restartRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Color.orange)
+                .frame(width: 16)
+            Text(localized("The language changes after a restart"))
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+            Spacer(minLength: 8)
+            Button {
+                InterfaceLanguage.relaunch()
+            } label: {
+                Text(localized("Restart"))
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .frame(height: 20)
+                    .background(Capsule().fill(Color.accentColor))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+    }
+
+    private var clockRow: some View {
+        toggleRow(
+            symbol: "clock",
+            title: localized("Date and Time in the Notch"),
+            isOn: Binding(get: { config.showClock }, set: { config.showClock = $0 })
         )
-        .disabled(!available)
-        .opacity(available ? 1 : 0.4)
+        .disabled(!config.liveActivity)
+        .opacity(config.liveActivity ? 1 : 0.4)
     }
 
     /// Light around the widened notch while music plays.

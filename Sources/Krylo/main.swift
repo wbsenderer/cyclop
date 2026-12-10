@@ -4,6 +4,9 @@ import AppKit
 MainActor.assumeIsolated {
     // Before anything opens a file or reads a preference under the new name.
     Migration.run()
+    // Pinned now: the bundle has just picked its tables by this choice, and
+    // Settings compares against it to offer a restart.
+    _ = InterfaceLanguage.launched
     let app = NSApplication.shared
     let delegate = AppDelegate()
     app.delegate = delegate

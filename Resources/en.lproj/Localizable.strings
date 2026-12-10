@@ -213,11 +213,6 @@
 "Leave empty to use the name from macOS" = "Leave empty to use the name from macOS";
 "Left of Notch" = "Left of Notch";
 "Penguin" = "Penguin";
-"GIF" = "GIF";
-"Choose GIF…" = "Choose GIF…";
-"Choose an animated GIF for the notch" = "Choose an animated GIF for the notch";
-"Penguin 3D" = "Penguin 3D";
-"Keep It There Without Music" = "Keep It There Without Music";
 
 /* Power schedule */
 "Power" = "Power";
@@ -242,3 +237,10 @@
 "Warn in the Notch" = "Warn in the Notch";
 "Warn Before" = "Warn Before";
 "Show While the Power Is Off" = "Show While the Power Is Off";
+
+/* Clock and language */
+"Date and Time in the Notch" = "Date and Time in the Notch";
+"Language" = "Language";
+"Auto" = "Auto";
+"The language changes after a restart" = "The language changes after a restart";
+"Restart" = "Restart";

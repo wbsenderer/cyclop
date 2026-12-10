@@ -38,17 +38,19 @@ folded notch widens to show the cover and an equalizer.
 | **Utilities** | Keyboard and trackpad lock for wiping; **text from screen** (select an area, its text lands on the clipboard; offline, uk/ru/en); **colour picker** (HEX of any pixel); **QR from the clipboard** (a link opens on the phone, plain text opens a page with a Copy button) |
 
 **The folded notch.** While music plays the notch widens: on the left the
-cover, a dancing penguin (flat or 3D) or a GIF of your own, on the right an
+cover or a dancing penguin, on the right an
 equalizer in the cover's colour. Around it, a pulsing glow — the cover's
 colour, a rainbow or a random one, with its own speed and strength. A running
 timer or stopwatch takes the wings instead of the music. Ten minutes (or 5, 15,
 30) before a scheduled power cut, an orange bolt and the time it goes take
-them over everything. It is drawing only:
-clicks on menu bar items next to the notch go through as usual.
+them over everything. With nothing going on, the date and the time (the
+penguin, if picked, stands in for the date). It is drawing only: clicks on
+menu bar items next to the notch go through as usual.
 
 **Appearance.** Panel background — black, the cover's colours or gradients
 (Aurora, Ocean, Sunset, Forest, Graphite). Menu bar icon — the feather,
-another symbol, or a picture of your own.
+another symbol, or a picture of your own. Interface language — Russian,
+Ukrainian, English, or as in the system (Settings → General, then a restart).
 
 Any tab can be switched off in **Settings → Show in Panel**, and its
 background work stops with it.
@@ -150,7 +152,7 @@ No analytics, telemetry or auto-update.
 Data stays local:
 
 - `~/Library/Application Support/Krylo/` — `config.json` (settings),
-  `snippets.json`, `notes.json`, your own icon and GIF;
+  `snippets.json`, `notes.json`, your own icon;
 - `~/Pictures/Krylo/` — clipboard screenshots. Never deleted automatically:
   Settings → Clear Screenshots Folder, or switch off saving them.
 
@@ -189,6 +191,7 @@ Sources/Krylo
 ├── App/
 │   ├── AppDelegate.swift         menu bar icon, launch at login
 │   ├── MenuBarIcon.swift         feather, symbols or a picture of your own
+│   ├── InterfaceLanguage.swift   language picked in Settings
 │   ├── Migration.swift           once: Cyclop's folders and settings → Krylo
 │   └── Strings.swift             string lookup, current language
 ├── Notch/                        the window over the notch, geometry, pointer, screens
@@ -206,7 +209,7 @@ Sources/Krylo
     ├── NotchContentView.swift, SettingsPane.swift, the tab panes
     ├── PanelBackground.swift     panel background and cover colours
     ├── LiveActivity.swift        the widened notch and the glow
-    └── NotchCompanion.swift      the penguins and the GIF
+    └── NotchCompanion.swift      the penguin
 
 Sources/KryloMediaHelper/helper.m dylib for /usr/bin/perl: MediaRemote → JSON
 ```

@@ -212,11 +212,6 @@
 "Leave empty to use the name from macOS" = "Пусто — имя как в macOS";
 "Left of Notch" = "Слева в чёлке";
 "Penguin" = "Пингвин";
-"GIF" = "Гифка";
-"Choose GIF…" = "Выбрать гифку…";
-"Choose an animated GIF for the notch" = "Выберите GIF для чёлки";
-"Penguin 3D" = "Пингвин 3D";
-"Keep It There Without Music" = "Показывать всегда, даже без музыки";
 
 /* Power schedule */
 "Power" = "Свет";
@@ -241,3 +236,10 @@
 "Warn in the Notch" = "Предупреждать в чёлке";
 "Warn Before" = "Предупреждать за";
 "Show While the Power Is Off" = "Показывать, пока нет света";
+
+/* Clock and language */
+"Date and Time in the Notch" = "Дата и время в чёлке";
+"Language" = "Язык";
+"Auto" = "Авто";
+"The language changes after a restart" = "Язык сменится после перезапуска";
+"Restart" = "Перезапустить";
