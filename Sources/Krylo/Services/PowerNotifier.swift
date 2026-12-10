@@ -121,6 +121,8 @@ enum PowerNotifier {
         defaults.set(seen, forKey: knownKey)
         defaults.set(Array(warned), forKey: warnedKey)
 
+        // Fixed before the task: it must not capture the arrays being built.
+        let pending = urgent + requests
         Task {
             let center = UNUserNotificationCenter.current()
             center.delegate = delegate
@@ -128,11 +130,11 @@ enum PowerNotifier {
                 .map(\.identifier)
                 .filter { $0.hasPrefix(prefix) }
             center.removePendingNotificationRequests(withIdentifiers: ours)
-            guard !requests.isEmpty || !urgent.isEmpty else { return }
+            guard !pending.isEmpty else { return }
             // Asked once; macOS remembers the answer, and a no means nothing
             // is scheduled — the notch still warns.
             guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
-            for request in urgent + requests {
+            for request in pending {
                 try? await center.add(request)
             }
         }
