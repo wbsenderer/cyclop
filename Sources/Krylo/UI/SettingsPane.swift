@@ -188,6 +188,12 @@ struct SettingsPane: View {
                         NSApp.terminate(nil)
                     }
                 }
+                // Which build this is, to compare with another Mac's copy.
+                Text(verbatim: "Krylo \(Bundle.main.versionDescription)")
+                    .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Theme.tertiary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .center)
             }
             .padding(.top, 2)
             .padding(.trailing, 4)

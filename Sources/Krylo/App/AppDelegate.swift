@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let menu = NSMenu()
         menu.delegate = self
-        menu.addItem(withTitle: "Krylo \(Bundle.main.shortVersion)", action: nil, keyEquivalent: "")
+        menu.addItem(withTitle: "Krylo \(Bundle.main.versionDescription)", action: nil, keyEquivalent: "")
         menu.addItem(.separator())
 
         let toggle = NSMenuItem(
@@ -165,6 +165,16 @@ extension AppDelegate {
 extension Bundle {
     var shortVersion: String {
         (infoDictionary?["CFBundleShortVersionString"] as? String) ?? "dev"
+    }
+
+    /// "0.9.0 (156 · dfc0f0e)": the version, the build number (commits on
+    /// the branch, so a later build is always a larger number) and the commit.
+    /// Two copies of Krylo are the same build exactly when this matches.
+    var versionDescription: String {
+        let build = infoDictionary?["CFBundleVersion"] as? String
+        let commit = infoDictionary?["KryloCommit"] as? String
+        guard let build, build != shortVersion else { return shortVersion }
+        return "\(shortVersion) (\(build)\(commit.map { " · \($0)" } ?? ""))"
     }
 }
 
