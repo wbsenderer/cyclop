@@ -16,6 +16,15 @@ struct ClipboardPane: View {
                     VStack(spacing: 3) {
                         ForEach(clipboard.items) { item in
                             ClipRow(item: item, clipboard: clipboard, privacy: privacy)
+                            // A hairline where the pins end and the history begins.
+                            if item.pinned, item.id == clipboard.items.last(where: \.pinned)?.id,
+                               clipboard.items.contains(where: { !$0.pinned }) {
+                                Rectangle()
+                                    .fill(Color.white.opacity(0.08))
+                                    .frame(height: 0.5)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 2)
+                            }
                         }
                     }
                     .padding(.vertical, 4)
@@ -50,9 +59,9 @@ private struct ClipRow: View {
 
     var body: some View {
         HStack(spacing: 9) {
-            Image(systemName: justCopied ? "checkmark" : item.symbol)
+            Image(systemName: justCopied ? "checkmark" : (item.pinned ? "pin.fill" : item.symbol))
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(justCopied ? Color.green : Theme.tertiary)
+                .foregroundStyle(justCopied ? Color.green : (item.pinned ? Color.orange : Theme.tertiary))
                 .frame(width: 14)
             SpoilerText(
                 text: item.preview.replacingOccurrences(of: "\n", with: " "),
@@ -64,6 +73,13 @@ private struct ClipRow: View {
                 if privacy.covers(.clipboard) {
                     RevealEye(hidden: hidden) { privacy.toggle(item.id.uuidString) }
                 }
+                Button { clipboard.togglePin(item) } label: {
+                    Image(systemName: item.pinned ? "pin.slash" : "pin")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
+                }
+                .buttonStyle(.plain)
+                .help(item.pinned ? localized("Unpin") : localized("Pin"))
                 Button { clipboard.remove(item) } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 9, weight: .semibold))

@@ -31,6 +31,15 @@ final class ConfigStore: ObservableObject {
         var privacy: [String] = []
         var teleprompter = Teleprompter()
         var hiddenTabs: [String] = []
+        /// Tab order on each rail, as dragged in Settings. Empty for the
+        /// built-in order.
+        var railLeft: [String] = []
+        var railRight: [String] = []
+        /// `Shortcut.none` when cleared, rather than nil: an absent key decodes
+        /// to the default, and a cleared shortcut must not come back.
+        var hotkeyPanel: Shortcut = Shortcut.defaultPanel
+        /// Modifiers held with 1…9, 0 to jump to a tab; 0 for none.
+        var hotkeyTabModifiers: UInt = Shortcut.defaultTabModifiers
         var fullSizeDrawnNotch = false
         var openDelay: Double = 0.2
         var panelBackground = "black"
@@ -62,6 +71,10 @@ final class ConfigStore: ObservableObject {
             privacy = try c.decodeIfPresent([String].self, forKey: .privacy) ?? d.privacy
             teleprompter = try c.decodeIfPresent(Teleprompter.self, forKey: .teleprompter) ?? d.teleprompter
             hiddenTabs = try c.decodeIfPresent([String].self, forKey: .hiddenTabs) ?? d.hiddenTabs
+            railLeft = try c.decodeIfPresent([String].self, forKey: .railLeft) ?? d.railLeft
+            railRight = try c.decodeIfPresent([String].self, forKey: .railRight) ?? d.railRight
+            hotkeyPanel = try c.decodeIfPresent(Shortcut.self, forKey: .hotkeyPanel) ?? d.hotkeyPanel
+            hotkeyTabModifiers = try c.decodeIfPresent(UInt.self, forKey: .hotkeyTabModifiers) ?? d.hotkeyTabModifiers
             fullSizeDrawnNotch = try c.decodeIfPresent(Bool.self, forKey: .fullSizeDrawnNotch) ?? d.fullSizeDrawnNotch
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
             panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
@@ -294,6 +307,27 @@ final class ConfigStore: ObservableObject {
     /// Tabs switched off in Settings (#80), by `Tab.rawValue`. Kept as the set
     /// of what is off rather than what is on, so a tab added in a later
     /// version shows up for everyone instead of arriving hidden.
+    var railLeft: [String] {
+        get { value.railLeft }
+        set { value.railLeft = newValue; persist() }
+    }
+
+    var railRight: [String] {
+        get { value.railRight }
+        set { value.railRight = newValue; persist() }
+    }
+
+    /// Opens and closes the panel from anywhere; nil for none.
+    var hotkeyPanel: Shortcut? {
+        get { value.hotkeyPanel.isNone ? nil : value.hotkeyPanel }
+        set { objectWillChange.send(); value.hotkeyPanel = newValue ?? .none; persist() }
+    }
+
+    var hotkeyTabModifiers: UInt {
+        get { value.hotkeyTabModifiers }
+        set { objectWillChange.send(); value.hotkeyTabModifiers = newValue; persist() }
+    }
+
     var hiddenTabs: [String] {
         get { value.hiddenTabs }
         set { value.hiddenTabs = newValue; persist() }

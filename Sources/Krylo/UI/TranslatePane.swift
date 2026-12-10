@@ -102,7 +102,7 @@ struct TranslatePane: View {
     // MARK: - Right
 
     private func result(_ font: CGFloat) -> some View {
-        column(Translator.name(translator.route.target)) {
+        column(Translator.name(translator.route.target), onTitle: { translator.cycleTarget() }) {
             if !translator.output.isEmpty {
                 CopyButton { translator.copyOutput() }
             }
@@ -185,17 +185,36 @@ struct TranslatePane: View {
 
     // MARK: - Shared
 
+    /// A column with its language on top. With `onTitle` the language is a
+    /// switch: a click moves on to the next one.
     private func column<Accessory: View, Content: View>(
         _ title: String,
+        onTitle: (() -> Void)? = nil,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text(title.uppercased())
-                    .font(.system(size: 9, weight: .semibold))
-                    .tracking(0.8)
-                    .foregroundStyle(Theme.tertiary)
+                if let onTitle {
+                    Button(action: onTitle) {
+                        HStack(spacing: 3) {
+                            Text(title.uppercased())
+                                .font(.system(size: 9, weight: .semibold))
+                                .tracking(0.8)
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.system(size: 7.5, weight: .bold))
+                        }
+                        .foregroundStyle(Theme.secondary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(localized("Switch Translation Language"))
+                } else {
+                    Text(title.uppercased())
+                        .font(.system(size: 9, weight: .semibold))
+                        .tracking(0.8)
+                        .foregroundStyle(Theme.tertiary)
+                }
                 Spacer(minLength: 4)
                 accessory()
             }
@@ -220,7 +239,7 @@ struct TranslatePane: View {
         try? await Task.sleep(for: .milliseconds(320))
         guard !Task.isCancelled else { return }
 
-        let route = Translator.route(for: text)
+        let route = translator.route(for: text)
         if var current = configuration, current.source == route.source, current.target == route.target {
             // Same pair, different text. The modifier only re-runs when the
             // configuration changes, and invalidating is how one says "again".

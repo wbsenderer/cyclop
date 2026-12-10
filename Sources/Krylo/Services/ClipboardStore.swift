@@ -9,6 +9,8 @@ struct ClipItem: Identifiable, Equatable {
     let id = UUID()
     let payload: Payload
     let date: Date
+    /// Kept at the top, out of the rotation, and across launches.
+    var pinned = false
 
     var preview: String {
         switch payload {
@@ -49,7 +51,21 @@ final class ClipboardStore: ObservableObject {
 
     private var timer: Timer?
     private var lastChangeCount = NSPasteboard.general.changeCount
+    /// How many unpinned entries are kept; pinned ones do not count.
     private let limit = 40
+
+    /// History lives in memory only. A pin is the one deliberate act of
+    /// keeping something, so pinned entries alone are written to disk.
+    private static let pinsFile = Support.file("clipboard-pins.json")
+
+    private struct StoredPin: Codable {
+        var kind: String
+        var value: String
+    }
+
+    init() {
+        items = Self.loadPins()
+    }
     /// Types an app sets to keep a copy out of history tools. Presence is what
     /// counts, not content: a type can be declared with data that is still on
     /// its way, and asking for the bytes would then answer nil for a password
@@ -79,12 +95,33 @@ final class ClipboardStore: ObservableObject {
         timer = nil
     }
 
+    /// Clears the history; what is pinned stays.
     func clear() {
-        items.removeAll()
+        items.removeAll { !$0.pinned }
     }
 
     func remove(_ item: ClipItem) {
+        let wasPinned = item.pinned
         items.removeAll { $0.id == item.id }
+        if wasPinned { savePins() }
+    }
+
+    func togglePin(_ item: ClipItem) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        var changed = items.remove(at: index)
+        changed.pinned.toggle()
+        if changed.pinned {
+            // Newest pin goes to the end of the pinned group: the order pins
+            // were made in is the order they are found in.
+            let end = items.lastIndex(where: \.pinned).map { $0 + 1 } ?? 0
+            items.insert(changed, at: end)
+        } else {
+            // Back at the head of the history.
+            let start = items.firstIndex(where: { !$0.pinned }) ?? items.count
+            items.insert(changed, at: start)
+            trim()
+        }
+        savePins()
     }
 
     /// Puts an entry back on the pasteboard without re-recording it.
@@ -98,10 +135,13 @@ final class ClipboardStore: ObservableObject {
             pasteboard.writeObjects([url as NSURL])
         }
         lastChangeCount = pasteboard.changeCount
-        // Freshly used entries bubble to the top.
-        if let index = items.firstIndex(where: { $0.id == item.id }), index != 0 {
+        // Freshly used entries bubble to the top of the history; pins stay
+        // where they were put.
+        guard !item.pinned, let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        let start = items.firstIndex(where: { !$0.pinned }) ?? 0
+        if index != start {
             items.remove(at: index)
-            items.insert(item, at: 0)
+            items.insert(item, at: start)
         }
     }
 
@@ -187,8 +227,51 @@ final class ClipboardStore: ObservableObject {
     }
 
     private func record(_ item: ClipItem) {
+        // Copying something already pinned does not duplicate it.
+        guard !items.contains(where: { $0.pinned && $0 == item }) else { return }
         items.removeAll { $0 == item }
-        items.insert(item, at: 0)
-        if items.count > limit { items.removeLast(items.count - limit) }
+        let start = items.firstIndex(where: { !$0.pinned }) ?? items.count
+        items.insert(item, at: start)
+        trim()
+    }
+
+    private func trim() {
+        let unpinned = items.filter { !$0.pinned }
+        guard unpinned.count > limit else { return }
+        let drop = Set(unpinned.suffix(unpinned.count - limit).map(\.id))
+        items.removeAll { drop.contains($0.id) }
+    }
+
+    // MARK: - Pins on disk
+
+    private func savePins() {
+        let pins: [StoredPin] = items.filter(\.pinned).map { item in
+            switch item.payload {
+            case .text(let string): return StoredPin(kind: "text", value: string)
+            case .file(let url): return StoredPin(kind: "file", value: url.path)
+            }
+        }
+        do {
+            let data = try JSONEncoder().encode(pins)
+            try data.write(to: Self.pinsFile, options: .atomic)
+        } catch {
+            NSLog("Krylo: cannot save clipboard pins: \(error.localizedDescription)")
+        }
+    }
+
+    private static func loadPins() -> [ClipItem] {
+        guard let data = try? Data(contentsOf: pinsFile),
+              let pins = try? JSONDecoder().decode([StoredPin].self, from: data) else { return [] }
+        return pins.compactMap { pin in
+            let payload: ClipItem.Payload
+            switch pin.kind {
+            case "text": payload = .text(pin.value)
+            case "file": payload = .file(URL(fileURLWithPath: pin.value))
+            default: return nil
+            }
+            var item = ClipItem(payload: payload, date: Date())
+            item.pinned = true
+            return item
+        }
     }
 }

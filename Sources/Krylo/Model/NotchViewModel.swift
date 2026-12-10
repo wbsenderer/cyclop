@@ -122,9 +122,68 @@ final class NotchViewModel: ObservableObject {
 
     func isVisible(_ tab: Tab) -> Bool { !hiddenTabs.contains(tab) }
 
+    /// Which tab sits where, as arranged in Settings — hidden ones included,
+    /// so switching one back on puts it back where it was.
+    struct RailOrder: Equatable {
+        var left: [Tab]
+        var right: [Tab]
+
+        static let builtIn = RailOrder(left: Tab.leftRail, right: Tab.rightRail)
+    }
+
+    @Published private(set) var railOrder: RailOrder = NotchViewModel.loadRailOrder()
+
+    /// The saved order, with whatever it does not mention — a tab added in a
+    /// later version — appended to its usual rail, and anything it mentions
+    /// twice or no longer knows dropped.
+    private static func loadRailOrder() -> RailOrder {
+        let config = ConfigStore.shared
+        guard !config.railLeft.isEmpty || !config.railRight.isEmpty else { return .builtIn }
+        var seen = Set<Tab>()
+        var left = config.railLeft.compactMap(Tab.init(rawValue:)).filter { seen.insert($0).inserted }
+        var right = config.railRight.compactMap(Tab.init(rawValue:)).filter { seen.insert($0).inserted }
+        left += Tab.leftRail.filter { !seen.contains($0) }
+        right += Tab.rightRail.filter { !seen.contains($0) }
+        return RailOrder(left: left, right: right)
+    }
+
+    /// Puts `tab` before `anchor` on the chosen rail, or at its end.
+    func moveTab(_ tab: Tab, toRight: Bool, before anchor: Tab?) {
+        guard tab != anchor else { return }
+        var order = railOrder
+        order.left.removeAll { $0 == tab }
+        order.right.removeAll { $0 == tab }
+        if toRight {
+            let index = anchor.flatMap { order.right.firstIndex(of: $0) } ?? order.right.count
+            order.right.insert(tab, at: index)
+        } else {
+            let index = anchor.flatMap { order.left.firstIndex(of: $0) } ?? order.left.count
+            order.left.insert(tab, at: index)
+        }
+        guard order != railOrder else { return }
+        railOrder = order
+        ConfigStore.shared.railLeft = order.left.map(\.rawValue)
+        ConfigStore.shared.railRight = order.right.map(\.rawValue)
+    }
+
+    func resetRailOrder() {
+        railOrder = .builtIn
+        ConfigStore.shared.railLeft = []
+        ConfigStore.shared.railRight = []
+    }
+
     /// The rails as they stand with the switches applied.
-    var leftRail: [Tab] { Tab.leftRail.filter(isVisible) }
-    var rightRail: [Tab] { Tab.rightRail.filter(isVisible) }
+    var leftRail: [Tab] { railOrder.left.filter(isVisible) }
+    var rightRail: [Tab] { railOrder.right.filter(isVisible) }
+
+    /// What ⌥1…⌥9, ⌥0 reach: the visible tabs, left rail first, top down.
+    var numberedTabs: [Tab] { Array((leftRail + rightRail).prefix(10)) }
+
+    /// "1"…"9", "0" for a tab that has a number.
+    func hotkeyNumber(of tab: Tab) -> String? {
+        guard let index = numberedTabs.firstIndex(of: tab) else { return nil }
+        return index == 9 ? "0" : String(index + 1)
+    }
 
     /// Where to land when the tab on screen is the one being taken away.
     private var firstVisibleTab: Tab { leftRail.first ?? rightRail.first ?? .settings }
