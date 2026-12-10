@@ -262,3 +262,6 @@
 "Tabs" = "Tabs";
 "Press keys…" = "Press keys…";
 "None" = "None";
+"Queue %@ · %@ · schedule changed" = "Queue %@ · %@ · schedule changed";
+"Outage extended until %@" = "Outage extended until %@";
+"Power is off until %@" = "Power is off until %@";

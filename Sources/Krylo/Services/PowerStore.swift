@@ -5,7 +5,7 @@ import Foundation
 /// the one behind svitlo.oe.if.ua.
 ///
 /// A schedule, not a sensor: it says when the power is meant to go and come
-/// back. Fetched every fifteen minutes while the tab is on the rail, and not
+/// back. Fetched every five minutes while the tab is on the rail, and not
 /// at all otherwise, like the currency rates.
 ///
 /// Between fetches nothing ticks. The store wakes at the moments that change
@@ -64,7 +64,9 @@ final class PowerStore: ObservableObject {
 
     private static let signaturesKey = "power.signatures"
     private static let previousKey = "power.previousSignatures"
-    private static let refreshEvery: Duration = .seconds(15 * 60)
+    /// Every five minutes: the operator has been seen adding a cut three
+    /// minutes before it starts. One small JSON request each time.
+    private static let refreshEvery: Duration = .seconds(5 * 60)
 
     private let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral

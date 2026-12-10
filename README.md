@@ -28,7 +28,7 @@ folded notch widens to show the cover and an equalizer.
 | **Clipboard** | The last 40 copies, in memory only; a click puts one back. Pin an entry to keep it on top and across restarts (pins alone are saved, to `clipboard-pins.json`). Password managers' entries are never kept |
 | **Snippets** | Your own list of things you are tired of typing. A click copies one. Kept in `snippets.json`, editable by hand |
 | **Calendar** | The next meeting with a countdown and a join button (Meet, Zoom, Teams and others). On the right, the whole of today (past ones dimmed, the current one marked) and the week ahead, by day. An account switcher (every Google account, iCloud, …) with names of your own, a calendar picker and a refresh button |
-| **Power** | Scheduled power cuts for your Prykarpattyaoblenergo queue (2.2 by default): a ring counting down to the next switch (green to the cut, red to the return), today as a timeline with hours, the past dimmed and the next cut picked out, tomorrow in a line under it. A changed schedule is flagged with what it was before. Optional macOS notification before each cut. Refreshed every 15 minutes |
+| **Power** | Scheduled power cuts for your Prykarpattyaoblenergo queue (2.2 by default): a ring counting down to the next switch (green to the cut, red to the return), today as a timeline with hours, the past dimmed and the next cut picked out, tomorrow in a line under it. A changed schedule is flagged with what it was before. Optional macOS notification before each cut, and at once when the schedule changes at the last minute (a cut added minutes before it starts, one under way extended). Refreshed every 5 minutes |
 | **Translate** | Type on the left, the translation appears on the right — offline, using macOS. Russian, Ukrainian and English: the source is told by its letters, the target is a click on the right column's header |
 | **Currency** | An amount on one side, another currency on the other; daily rates over the network, hourly and only while the tab is on |
 | **Notes** | Scratch notes: jot down, come back, delete; blank ones sweep themselves out |
@@ -145,7 +145,7 @@ Krylo goes online in four cases:
 - **Currency rates** — a public table of daily rates, while the tab is on.
 - **Spotify covers** — when the player itself did not provide one.
 - **Power cut schedule** — `be-svitlo.oe.if.ua`, Prykarpattyaoblenergo's
-  public schedule for the queue picked in Settings, every 15 minutes while
+  public schedule for the queue picked in Settings, every 5 minutes while
   the Power tab is on the rail. Only the queue number is sent.
 - **QR codes of plain text** — the phone opens `wbsenderer.github.io/krylo`
   (the `gh-pages` branch). The text travels after `#` in the address, which
