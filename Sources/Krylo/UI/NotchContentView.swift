@@ -242,7 +242,7 @@ struct NotchContentView: View {
         case .power:
             PowerPane(power: vm.power)
         case .settings:
-            SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
+            SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder, wantsKeyboard: $panel.wantsKeyboard)
         }
     }
 }

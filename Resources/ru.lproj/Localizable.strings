@@ -248,3 +248,16 @@
 "Notify Before a Cut" = "Уведомление перед отключением";
 "Power goes off in %d min" = "Через %d мин отключат свет";
 "Queue %@ · %@" = "Очередь %@ · %@";
+
+/* Shortcuts, rails, pins */
+"Switch Translation Language" = "Сменить язык перевода";
+"Pin" = "Закрепить";
+"Unpin" = "Открепить";
+"Left Rail" = "Слева";
+"Right Rail" = "Справа";
+"Drag to reorder or move to the other rail" = "Перетащи, чтобы поменять порядок или перенести на другую сторону";
+"Reset Order" = "Сбросить порядок";
+"Keyboard Shortcuts" = "Горячие клавиши";
+"Tabs" = "Вкладки";
+"Press keys…" = "Нажми сочетание…";
+"None" = "Нет";

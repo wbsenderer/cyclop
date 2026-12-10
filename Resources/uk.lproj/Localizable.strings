@@ -244,3 +244,16 @@
 "Notify Before a Cut" = "Сповіщення перед відключенням";
 "Power goes off in %d min" = "За %d хв вимкнуть світло";
 "Queue %@ · %@" = "Черга %@ · %@";
+
+/* Shortcuts, rails, pins */
+"Switch Translation Language" = "Змінити мову перекладу";
+"Pin" = "Закріпити";
+"Unpin" = "Відкріпити";
+"Left Rail" = "Ліворуч";
+"Right Rail" = "Праворуч";
+"Drag to reorder or move to the other rail" = "Перетягни, щоб змінити порядок або перенести на інший бік";
+"Reset Order" = "Скинути порядок";
+"Keyboard Shortcuts" = "Гарячі клавіші";
+"Tabs" = "Вкладки";
+"Press keys…" = "Натисни поєднання…";
+"None" = "Немає";

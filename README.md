@@ -25,11 +25,11 @@ folded notch widens to show the cover and an equalizer.
 |---|---|
 | **Music** | Artwork, track, artist, a scrubber that seeks, prev / play-pause / next. The source is **anything** macOS itself can see: a player, a browser tab, any app |
 | **Shelf** | Drag files into the notch and they stay until needed; drag a card out and the file goes wherever it is dropped. A screenshot taken to the clipboard is saved as a file and lands here too |
-| **Clipboard** | The last 40 copies, in memory only; a click puts one back. Password managers' entries are never kept |
+| **Clipboard** | The last 40 copies, in memory only; a click puts one back. Pin an entry to keep it on top and across restarts (pins alone are saved, to `clipboard-pins.json`). Password managers' entries are never kept |
 | **Snippets** | Your own list of things you are tired of typing. A click copies one. Kept in `snippets.json`, editable by hand |
 | **Calendar** | The next meeting with a countdown and a join button (Meet, Zoom, Teams and others). On the right, the whole of today (past ones dimmed, the current one marked) and the week ahead, by day. An account switcher (every Google account, iCloud, …) with names of your own, a calendar picker and a refresh button |
 | **Power** | Scheduled power cuts for your Prykarpattyaoblenergo queue (2.2 by default): a ring counting down to the next switch (green to the cut, red to the return), today as a timeline with hours, the past dimmed and the next cut picked out, tomorrow in a line under it. A changed schedule is flagged with what it was before. Optional macOS notification before each cut. Refreshed every 15 minutes |
-| **Translate** | Type on the left, the translation appears on the right — offline, using macOS. Direction from the script: Russian ↔ English |
+| **Translate** | Type on the left, the translation appears on the right — offline, using macOS. Russian, Ukrainian and English: the source is told by its letters, the target is a click on the right column's header |
 | **Currency** | An amount on one side, another currency on the other; daily rates over the network, hourly and only while the tab is on |
 | **Notes** | Scratch notes: jot down, come back, delete; blank ones sweep themselves out |
 | **Timer** | Countdown with 1–60 min presets and ±1 min, stopwatch with laps. A running countdown shows in the folded notch; a finished one rings three times and shows a bell |
@@ -53,7 +53,12 @@ another symbol, or a picture of your own. Interface language — Russian,
 Ukrainian, English, or as in the system (Settings → General, then a restart).
 
 Any tab can be switched off in **Settings → Show in Panel**, and its
-background work stops with it.
+background work stops with it. Tabs are dragged there to reorder them or to
+move them to the other rail.
+
+**Keyboard.** ⌥Space opens and closes the panel from anywhere, ⌥1…⌥9, ⌥0 open
+the tabs in rail order; Esc closes. Both are set in **Settings → Keyboard
+Shortcuts** — through the system's hot keys, no Accessibility permission.
 
 ## Requirements
 

@@ -9,7 +9,9 @@ import Translation
 @MainActor
 final class Translator: ObservableObject {
     static let russian = Locale.Language(identifier: "ru")
+    static let ukrainian = Locale.Language(identifier: "uk")
     static let english = Locale.Language(identifier: "en")
+    static let all = [english, russian, ukrainian]
 
     /// Both ends are always named. Leaving the source to the framework looks
     /// tempting, but its identifier is a separate asset that is not installed
@@ -34,22 +36,88 @@ final class Translator: ObservableObject {
     /// go and fix — so the pane offers the button that takes them there.
     @Published private(set) var needsDownload = false
 
+    /// Where Latin text goes, and where Cyrillic text goes. Remembered apart:
+    /// English in usually wants the home language out, Russian or Ukrainian
+    /// in usually wants English — or, now and then, the other one of the two.
+    @Published private(set) var latinTarget: String
+    @Published private(set) var cyrillicTarget: String
+
+    private static let latinKey = "translate.latinTarget"
+    private static let cyrillicKey = "translate.cyrillicTarget"
+
     private var attempt = 0
+
+    init() {
+        let defaults = UserDefaults.standard
+        latinTarget = defaults.string(forKey: Self.latinKey) ?? Self.homeLanguage.languageCode?.identifier ?? "ru"
+        cyrillicTarget = defaults.string(forKey: Self.cyrillicKey) ?? "en"
+    }
 
     var request: Request { Request(text: input, attempt: attempt) }
     var trimmed: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
-    var route: Route { Self.route(for: trimmed) }
+    var route: Route { route(for: trimmed) }
 
-    /// Russian goes out to English, everything else comes in to Russian.
+    /// The Cyrillic language assumed when the text gives no clue — the one
+    /// the interface is in, Russian unless that is Ukrainian.
+    static var homeLanguage: Locale.Language {
+        appLanguage.hasPrefix("uk") ? ukrainian : russian
+    }
+
+    /// The source by script and letters, the target as last chosen for that
+    /// script — never the source itself.
     ///
-    /// Decided by script rather than by language detection: a single word is
+    /// Decided by letters rather than by language detection: a single word is
     /// far too short to identify reliably, and "привет" comes back as Bulgarian
-    /// often enough to matter.
-    static func route(for text: String) -> Route {
-        let cyrillic = text.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
-        return cyrillic
-            ? Route(source: russian, target: english)
-            : Route(source: english, target: russian)
+    /// often enough to matter. і ї є ґ are only Ukrainian, ы э ъ ё only
+    /// Russian; a word with neither ("молоко") is taken as the home language.
+    func route(for text: String) -> Route {
+        let source = Self.detect(text)
+        let preferred = Locale.Language(identifier: source == Self.english ? latinTarget : cyrillicTarget)
+        if preferred.languageCode != source.languageCode {
+            return Route(source: source, target: preferred)
+        }
+        return Route(source: source, target: source == Self.english ? Self.homeLanguage : Self.english)
+    }
+
+    static func detect(_ text: String) -> Locale.Language {
+        var ukrainianLetters = 0
+        var russianLetters = 0
+        var cyrillic = false
+        for scalar in text.lowercased().unicodeScalars {
+            switch scalar {
+            case "\u{0456}", "\u{0457}", "\u{0454}", "\u{0491}":
+                ukrainianLetters += 1
+                cyrillic = true
+            case "\u{044B}", "\u{044D}", "\u{044A}", "\u{0451}":
+                russianLetters += 1
+                cyrillic = true
+            default:
+                if (0x0400...0x04FF).contains(scalar.value) { cyrillic = true }
+            }
+        }
+        guard cyrillic else { return english }
+        if ukrainianLetters != russianLetters {
+            return ukrainianLetters > russianLetters ? ukrainian : russian
+        }
+        return homeLanguage
+    }
+
+    /// The next target for the current text's script: the header of the
+    /// result column is the switch.
+    func cycleTarget() {
+        let current = route
+        let options = Self.all.filter { $0.languageCode != current.source.languageCode }
+        guard let index = options.firstIndex(where: { $0.languageCode == current.target.languageCode }) else { return }
+        let next = options[(index + 1) % options.count].languageCode?.identifier ?? "en"
+        if current.source == Self.english {
+            latinTarget = next
+            UserDefaults.standard.set(next, forKey: Self.latinKey)
+        } else {
+            cyrillicTarget = next
+            UserDefaults.standard.set(next, forKey: Self.cyrillicKey)
+        }
+        // Same text, new pair: a new request so the pane translates again.
+        retry()
     }
 
     func retry() {

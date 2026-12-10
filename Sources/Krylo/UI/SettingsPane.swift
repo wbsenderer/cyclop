@@ -10,6 +10,8 @@ struct SettingsPane: View {
     @ObservedObject var vm: NotchViewModel
     @ObservedObject var shelf: ShelfStore
     let screenshots: ScreenshotFolderWatcher
+    /// Held only while a shortcut is being recorded.
+    @Binding var wantsKeyboard: Bool
     @ObservedObject private var config = ConfigStore.shared
 
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -85,12 +87,18 @@ struct SettingsPane: View {
                 // A tab used once a month is not banned from it, but it lives
                 // there only as long as whoever never uses it can take it off —
                 // and off means quiet too: its background stops with the icon.
-                section(localized("Show in Panel")) {
-                    ForEach(NotchViewModel.Tab.leftRail + NotchViewModel.Tab.rightRail) { tab in
-                        if tab.canHide {
-                            toggleRow(symbol: tab.symbol, title: tab.title, isOn: visibilityBinding(tab))
-                        }
-                    }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(localized("Show in Panel").uppercased())
+                        .font(.system(size: 9, weight: .semibold))
+                        .tracking(0.6)
+                        .foregroundStyle(Theme.tertiary)
+                        .padding(.leading, 8)
+                    RailOrderEditor(vm: vm)
+                }
+
+                section(localized("Keyboard Shortcuts")) {
+                    shortcutRow
+                    tabShortcutRow
                 }
 
                 section(localized("Power (Prykarpattyaoblenergo)")) {
@@ -235,13 +243,6 @@ struct SettingsPane: View {
                 menuBarIconVisible = wants
                 AppDelegate.isMenuBarIconVisible = wants
             }
-        )
-    }
-
-    private func visibilityBinding(_ tab: NotchViewModel.Tab) -> Binding<Bool> {
-        Binding(
-            get: { vm.isVisible(tab) },
-            set: { wants in vm.setVisible(tab, wants) }
         )
     }
 
@@ -459,6 +460,60 @@ struct SettingsPane: View {
     }
 
     /// Native names, so the way back is readable from any language.
+    private var shortcutRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "keyboard")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Open Panel"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            ShortcutRecorder(
+                shortcut: config.hotkeyPanel,
+                onChange: { config.hotkeyPanel = $0 },
+                wantsKeyboard: $wantsKeyboard
+            )
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+    }
+
+    /// Which modifiers go with the digits; the numbers themselves follow the
+    /// order of the rails above.
+    private var tabShortcutRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "number")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Tabs"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            HStack(spacing: 3) {
+                ForEach(Shortcut.tabModifierChoices, id: \.self) { modifiers in
+                    let selected = modifiers == config.hotkeyTabModifiers
+                    Button {
+                        config.hotkeyTabModifiers = modifiers
+                    } label: {
+                        Text(verbatim: modifiers == 0 ? localized("Off") : Shortcut.symbols(modifiers) + "1…0")
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+    }
+
     private var languageRow: some View {
         HStack(spacing: 8) {
             Image(systemName: "globe")

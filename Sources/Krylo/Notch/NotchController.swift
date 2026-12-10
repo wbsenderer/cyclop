@@ -56,6 +56,31 @@ final class NotchController {
                 MainActor.assumeIsolated { self?.updatePin() }
             }
             .store(in: &cancellables)
+
+        HotKeys.shared.onPress = { [weak self] id in self?.hotKey(id) }
+        HotKeys.shared.apply()
+        // `apply` compares with what is registered, so the settings that have
+        // nothing to do with shortcuts cost one string comparison.
+        ConfigStore.shared.objectWillChange
+            .sink { _ in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { HotKeys.shared.apply() }
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    /// 0 is the panel shortcut; 1…10 the tabs, in rail order. On the display
+    /// the pointer is on, the same as the menu bar.
+    private func hotKey(_ id: Int) {
+        guard let vm, !vm.keyboardLock.isLocked, let panel = target() else { return }
+        if id == 0 {
+            panel.summonToggle()
+            return
+        }
+        let tabs = vm.numberedTabs
+        guard id >= 1, id <= tabs.count else { return }
+        panel.summon(tab: tabs[id - 1])
     }
 
     /// Sleeping, waking and changing desktop are facts about the session, not

@@ -31,6 +31,10 @@ final class NotchScreenPanel {
     /// Monotonic stamp for the deferred half of closing: any newer open or
     /// close outdates the one still in flight.
     private var openGeneration = 0
+    /// Opened from the keyboard. The pointer is then not the authority: the
+    /// panel stays until the shortcut again, Esc, a click in another app, or
+    /// the pointer coming onto it — after which hover rules as usual.
+    private var summoned = false
 
     init(geometry: NotchGeometry, vm: NotchViewModel) {
         self.geometry = geometry
@@ -53,6 +57,39 @@ final class NotchScreenPanel {
     func toggle() {
         setOpen(!state.isOpen)
         pointer.setInside(state.isOpen)
+    }
+
+    /// The panel shortcut: open from the keyboard, or close.
+    func summonToggle() {
+        if state.isOpen {
+            dismiss()
+        } else {
+            summon()
+        }
+    }
+
+    /// A tab shortcut: open on that tab, or close if it is already showing.
+    func summon(tab: NotchViewModel.Tab) {
+        if state.isOpen, vm.tab == tab {
+            dismiss()
+            return
+        }
+        state.select(tab)
+        summon()
+    }
+
+    private func summon() {
+        summoned = true
+        setOpen(true)
+        // Key, so Esc reaches it and a typing tab has its caret. The rest is
+        // as if the pointer were on it — it is not, and `summoned` says so.
+        state.wantsKeyboard = true
+    }
+
+    private func dismiss() {
+        summoned = false
+        pointer.setInside(false)
+        setOpen(false)
     }
 
     /// Same display, same notch, moved: keep the panel and everything on it.
@@ -130,6 +167,11 @@ final class NotchScreenPanel {
             guard let self, vm.clickTakesKeyboard else { return }
             state.wantsKeyboard = true
         }
+        panel.onEscape = { [weak self] in
+            guard let self, summoned, state.isOpen else { return false }
+            dismiss()
+            return true
+        }
 
         panel.contentView = root
         panel.ignoresMouseEvents = true
@@ -167,6 +209,12 @@ final class NotchScreenPanel {
             // that are not the pointer, like the screen going to sleep, still
             // close a running teleprompter.
             if !inside, holdsOpen { return }
+            if inside {
+                // The pointer has arrived: from here on it decides.
+                summoned = false
+            } else if summoned {
+                return
+            }
             setOpen(inside)
         }
         // Everything outside the visible panel must reach the app underneath:
@@ -267,6 +315,7 @@ final class NotchScreenPanel {
     /// arrangement changing. A pinned teleprompter surviving any of those
     /// would be a panel stuck open on a screen nobody is looking at.
     private func setOpen(_ open: Bool) {
+        if !open { summoned = false }
         guard state.isOpen != open else { return }
         // Closing ends the take, but only on the screen reading it: the pin is
         // a consequence of the script moving, so the script stops with the
@@ -336,7 +385,9 @@ final class NotchScreenPanel {
             // the panel hangs open until the notch is touched again.
             let away = !geometry.hoverRect(for: state.openBodySize).contains(NSEvent.mouseLocation)
             pointer.setInside(!away)
-            if away, !holdsOpen { setOpen(false) }
+            // Summoned and still holding the keyboard: switching tabs from the
+            // keyboard lets go of it for a moment, and that is not a close.
+            if away, !holdsOpen, !(summoned && state.wantsKeyboard) { setOpen(false) }
         }
     }
 
