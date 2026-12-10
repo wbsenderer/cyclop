@@ -167,14 +167,13 @@ extension Bundle {
         (infoDictionary?["CFBundleShortVersionString"] as? String) ?? "dev"
     }
 
-    /// "0.9.0 (156 · dfc0f0e)": the version, the build number (commits on
-    /// the branch, so a later build is always a larger number) and the commit.
-    /// Two copies of Krylo are the same build exactly when this matches.
+    /// "0.14 (dfc0f0e)": the version — the last merged pull request — and
+    /// the commit. Two copies of Krylo are the same build exactly when this
+    /// matches; a build from a branch shows the PR it started from and its
+    /// own commit.
     var versionDescription: String {
-        let build = infoDictionary?["CFBundleVersion"] as? String
-        let commit = infoDictionary?["KryloCommit"] as? String
-        guard let build, build != shortVersion else { return shortVersion }
-        return "\(shortVersion) (\(build)\(commit.map { " · \($0)" } ?? ""))"
+        guard let commit = infoDictionary?["KryloCommit"] as? String else { return shortVersion }
+        return "\(shortVersion) (\(commit))"
     }
 }
 

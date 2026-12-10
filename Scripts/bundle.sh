@@ -8,9 +8,19 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CONFIG="${1:-release}"
 APP="$ROOT/build/Krylo.app"
 source "$ROOT/Scripts/sdk.sh"
-VERSION="$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version" 2>/dev/null || echo 0.1.0)"
-# Which build exactly: the number of commits grows with every merge, the hash
-# names the commit, and a "+" says the tree had changes nobody committed.
+# The version is the last merged pull request: 0.14 is "everything up to #14".
+# Read from the history, so nobody has to remember to bump it. Without git
+# (a source zip) it falls back to Scripts/version.
+PR="$(git -C "$ROOT" log --merges --first-parent -1 --format=%s 2>/dev/null \
+    | sed -n 's/^Merge pull request #\([0-9][0-9]*\).*/\1/p' || true)"
+if [ -n "$PR" ]; then
+    VERSION="0.$PR"
+else
+    VERSION="$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version" 2>/dev/null || echo 0.1.0)"
+fi
+# Which build exactly: the number of commits grows with every merge (macOS
+# wants a build number that only goes up), the hash names the commit, and a
+# "+" says the tree had changes nobody committed.
 BUILD="$(git -C "$ROOT" rev-list --count HEAD 2>/dev/null || echo 0)"
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 git -C "$ROOT" diff --quiet HEAD 2>/dev/null || COMMIT="$COMMIT+"
