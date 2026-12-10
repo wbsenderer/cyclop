@@ -43,8 +43,10 @@ final class PowerStore: ObservableObject {
     @Published private(set) var lastFetched: Date?
     @Published private(set) var failed = false
     @Published private(set) var loading = false
-    /// A day whose hours changed since the last fetch, with the hours it had.
-    /// Kept until the tab has been seen.
+    /// A day whose hours were changed after Krylo first saw them, with the
+    /// hours it had before the latest change. Kept for as long as the day is
+    /// on screen and across launches, like the bot's "previous schedule" —
+    /// a note that vanished once glanced at was too easy to miss.
     @Published private(set) var previous: [Date: [Outage]] = [:]
     /// Moves on at the moments that matter; views read the time through it.
     @Published private(set) var now = Date()
@@ -61,6 +63,7 @@ final class PowerStore: ObservableObject {
     }
 
     private static let signaturesKey = "power.signatures"
+    private static let previousKey = "power.previousSignatures"
     private static let refreshEvery: Duration = .seconds(15 * 60)
 
     private let session: URLSession = {
@@ -110,11 +113,6 @@ final class PowerStore: ObservableObject {
         Task { await refresh() }
     }
 
-    /// The changed-hours note has been seen.
-    func acknowledgeChanges() {
-        previous = [:]
-    }
-
     private func configChanged() {
         if poll != nil, loadedQueue != ConfigStore.shared.powerQueue {
             days = []
@@ -159,6 +157,7 @@ final class PowerStore: ObservableObject {
         let calendar = Self.calendar
         let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) ?? .distantPast
         var signatures = UserDefaults.standard.dictionary(forKey: Self.signaturesKey) as? [String: String] ?? [:]
+        var before = UserDefaults.standard.dictionary(forKey: Self.previousKey) as? [String: String] ?? [:]
         var result: [Day] = []
 
         for item in api {
@@ -169,19 +168,31 @@ final class PowerStore: ObservableObject {
             let signature = Self.signature(of: outages)
             let key = "\(queue)|\(item.eventDate)"
             if let old = signatures[key], old != signature {
-                previous[day] = Self.outages(fromSignature: old)
+                before[key] = old
             }
             signatures[key] = signature
             result.append(Day(date: day, outages: outages, approvedSince: item.scheduleApprovedSince))
         }
 
         // Only days still worth comparing against are remembered.
-        signatures = signatures.filter { key, _ in
-            guard let datePart = key.split(separator: "|").last,
+        let current: ((key: String, value: String)) -> Bool = { entry in
+            guard let datePart = entry.key.split(separator: "|").last,
                   let day = Self.parseDate(String(datePart)) else { return false }
             return day >= yesterday
         }
+        signatures = signatures.filter(current)
+        before = before.filter(current)
         UserDefaults.standard.set(signatures, forKey: Self.signaturesKey)
+        UserDefaults.standard.set(before, forKey: Self.previousKey)
+
+        var changed: [Date: [Outage]] = [:]
+        for (key, old) in before {
+            let parts = key.split(separator: "|")
+            guard parts.count == 2, parts[0] == Substring(queue),
+                  let day = Self.parseDate(String(parts[1])) else { continue }
+            changed[day] = Self.outages(fromSignature: old)
+        }
+        previous = changed
         days = result.sorted { $0.date < $1.date }
     }
 
