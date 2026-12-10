@@ -100,8 +100,10 @@ final class PowerStore: ObservableObject {
         poll = nil
         wake?.cancel()
         wake = nil
-        // A schedule nobody refreshes must not go on warning from the notch.
+        // A schedule nobody refreshes must not go on warning from the notch,
+        // nor from the notification centre.
         days = []
+        PowerNotifier.cancelAll()
     }
 
     func refreshNow() {
@@ -118,6 +120,10 @@ final class PowerStore: ObservableObject {
             days = []
             previous = [:]
             refreshNow()
+        }
+        if poll != nil, let queue = loadedQueue {
+            // The warning time or the switch may have changed.
+            PowerNotifier.reschedule(days.flatMap(\.outages), queue: queue)
         }
         scheduleClock()
     }
@@ -137,6 +143,7 @@ final class PowerStore: ObservableObject {
             let api = try JSONDecoder().decode([APIDay].self, from: data)
             apply(api, queue: queue)
             loadedQueue = queue
+            PowerNotifier.reschedule(days.flatMap(\.outages), queue: queue)
             failed = false
             lastFetched = Date()
         } catch {
@@ -195,6 +202,14 @@ final class PowerStore: ObservableObject {
             return .off(Self.merged(current, with: all))
         }
         return .on(next: all.first { $0.start > time })
+    }
+
+    /// When the power last came back before `time` — the end of the latest
+    /// cut already over — or the start of that day if there was none. The
+    /// ring measures the current stretch with power from here.
+    func lastReturn(before time: Date) -> Date {
+        days.flatMap(\.outages).map(\.end).filter { $0 <= time }.max()
+            ?? Self.calendar.startOfDay(for: time)
     }
 
     /// The cut starting within `minutes` from `time`, if any.

@@ -220,8 +220,6 @@
 "No Schedule" = "Нет графика";
 "Loading schedule…" = "Загружаю график…";
 "Can't reach the schedule site" = "Сайт с графиком не отвечает";
-"Off at %@ · in %@" = "Отключат в %@ · через %@";
-"On at %@ · in %@" = "Включат в %@ · через %@";
 "No more outages scheduled" = "Отключений больше не запланировано";
 "No outages scheduled" = "Отключений нет";
 "No schedule for tomorrow yet" = "Графика на завтра ещё нет";
@@ -243,3 +241,10 @@
 "Auto" = "Авто";
 "The language changes after a restart" = "Язык сменится после перезапуска";
 "Restart" = "Перезапустить";
+"until it goes" = "до отключения";
+"until it's back" = "до включения";
+"off at %@" = "отключат в %@";
+"on at %@" = "включат в %@";
+"Notify Before a Cut" = "Уведомление перед отключением";
+"Power goes off in %d min" = "Через %d мин отключат свет";
+"Queue %@ · %@" = "Очередь %@ · %@";

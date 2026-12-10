@@ -216,8 +216,6 @@
 "No Schedule" = "Немає графіка";
 "Loading schedule…" = "Завантажую графік…";
 "Can't reach the schedule site" = "Сайт із графіком не відповідає";
-"Off at %@ · in %@" = "Вимкнуть о %@ · за %@";
-"On at %@ · in %@" = "Увімкнуть о %@ · за %@";
 "No more outages scheduled" = "Відключень більше не заплановано";
 "No outages scheduled" = "Відключень немає";
 "No schedule for tomorrow yet" = "Графіка на завтра ще немає";
@@ -239,3 +237,10 @@
 "Auto" = "Авто";
 "The language changes after a restart" = "Мова зміниться після перезапуску";
 "Restart" = "Перезапустити";
+"until it goes" = "до вимкнення";
+"until it's back" = "до ввімкнення";
+"off at %@" = "вимкнуть о %@";
+"on at %@" = "увімкнуть о %@";
+"Notify Before a Cut" = "Сповіщення перед відключенням";
+"Power goes off in %d min" = "За %d хв вимкнуть світло";
+"Queue %@ · %@" = "Черга %@ · %@";
