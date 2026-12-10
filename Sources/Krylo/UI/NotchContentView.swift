@@ -71,6 +71,7 @@ struct NotchContentView: View {
                 LiveActivityView(
                     media: vm.media,
                     timers: vm.timers,
+                    power: vm.power,
                     isOpen: isOpen,
                     notchSize: panel.geometry.collapsedSize
                 )
@@ -161,7 +162,7 @@ struct NotchContentView: View {
             EmptyView()
         case .settings:
             EmptyView()
-        case .timer, .system:
+        case .timer, .system, .power:
             // The pane shows its own numbers big; a copy here would only
             // compete with them.
             EmptyView()
@@ -238,6 +239,8 @@ struct NotchContentView: View {
             TimerPane(timers: vm.timers)
         case .system:
             SystemPane(monitor: vm.system)
+        case .power:
+            PowerPane(power: vm.power)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder)
         }

@@ -218,3 +218,27 @@
 "Choose an animated GIF for the notch" = "Choose an animated GIF for the notch";
 "Penguin 3D" = "Penguin 3D";
 "Keep It There Without Music" = "Keep It There Without Music";
+
+/* Power schedule */
+"Power" = "Power";
+"Power On" = "Power On";
+"Power Off" = "Power Off";
+"No Schedule" = "No Schedule";
+"Loading schedule…" = "Loading schedule…";
+"Can't reach the schedule site" = "Can't reach the schedule site";
+"Off at %@ · in %@" = "Off at %@ · in %@";
+"On at %@ · in %@" = "On at %@ · in %@";
+"No more outages scheduled" = "No more outages scheduled";
+"No outages scheduled" = "No outages scheduled";
+"No schedule for tomorrow yet" = "No schedule for tomorrow yet";
+"%@ without power" = "%@ without power";
+"Schedule changed" = "Schedule changed";
+"was: %@" = "was: %@";
+"Queue %@ · updated %@" = "Queue %@ · updated %@";
+"Queue %@" = "Queue %@";
+"Refresh Schedule" = "Refresh Schedule";
+"Power (Prykarpattyaoblenergo)" = "Power (Prykarpattyaoblenergo)";
+"Queue" = "Queue";
+"Warn in the Notch" = "Warn in the Notch";
+"Warn Before" = "Warn Before";
+"Show While the Power Is Off" = "Show While the Power Is Off";

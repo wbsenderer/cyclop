@@ -12,6 +12,7 @@ import SwiftUI
 struct LiveActivityView: View {
     @ObservedObject var media: MediaController
     @ObservedObject var timers: TimerStore
+    @ObservedObject var power: PowerStore
     @ObservedObject private var config = ConfigStore.shared
     let isOpen: Bool
     /// The folded notch this grows out of.
@@ -36,17 +37,37 @@ struct LiveActivityView: View {
     /// What the wings are about, most urgent first: a countdown that has just
     /// rung outranks one still running, which outranks the stopwatch, which
     /// outranks the music, which outranks the companion kept on for company.
+    /// A power cut about to start sits right under the rung timer — there are
+    /// minutes left to save work or put the kettle on, and nothing else in
+    /// the notch is that pressing. A cut already under way is old news: it
+    /// shows only when asked to, and only when nothing livelier is on.
     private enum Content: Equatable {
-        case finished, countdown, stopwatch, music, idle
+        case finished, powerWarning, countdown, stopwatch, music, powerOff, idle
     }
 
     private var content: Content? {
         if timers.finishedAt != nil { return .finished }
+        if powerWarning != nil { return .powerWarning }
         if timers.isCountdownRunning { return .countdown }
         if timers.isStopwatchRunning { return .stopwatch }
         if media.track != nil && media.isPlaying { return .music }
+        if powerOutage != nil { return .powerOff }
         if keepsCompanion { return .idle }
         return nil
+    }
+
+    /// The cut starting within the warning time. `power.now` moves at the
+    /// moment the warning should begin and again when the cut starts.
+    private var powerWarning: PowerStore.Outage? {
+        guard config.powerWarnInNotch else { return nil }
+        return power.upcoming(within: config.powerWarnMinutes, at: max(Date(), power.now))
+    }
+
+    /// The cut under way, when the user wants it kept in sight.
+    private var powerOutage: PowerStore.Outage? {
+        guard config.powerShowWhileOff,
+              case .off(let outage) = power.phase(at: max(Date(), power.now)) else { return nil }
+        return outage
     }
 
     /// The penguin or the GIF stays out with no music on. Not the cover: with
@@ -76,8 +97,8 @@ struct LiveActivityView: View {
             return max(square, timers.remaining() >= 3600 ? 66 : 52)
         case .stopwatch:
             return max(square, timers.elapsed() >= 3600 ? 66 : 52)
-        case .idle:
-            // Room for the clock on the right.
+        case .idle, .powerWarning, .powerOff:
+            // Room for a clock time on the right.
             return max(square, 50)
         case .music, nil:
             return square
@@ -162,6 +183,12 @@ struct LiveActivityView: View {
             Image(systemName: "stopwatch")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.green)
+        case .powerWarning:
+            PowerWarningBolt()
+        case .powerOff:
+            Image(systemName: "bolt.slash.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color(red: 1, green: 0.36, blue: 0.34))
         case .music, .idle, nil:
             companion
         }
@@ -225,8 +252,26 @@ struct LiveActivityView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
+        case .powerWarning:
+            // When it goes: the time, not a countdown — "at 18:00" is what
+            // people plan around.
+            powerTime(powerWarning?.start, color: .orange)
+        case .powerOff:
+            // When it comes back.
+            powerTime(powerOutage?.end, color: Color(red: 0.36, green: 0.86, blue: 0.55))
         case .music, nil:
             LiveEqualizer(isPlaying: media.isPlaying && shown, color: accent)
+        }
+    }
+
+    @ViewBuilder
+    private func powerTime(_ date: Date?, color: Color) -> some View {
+        if let date {
+            Text(verbatim: PowerStore.clock.string(from: date))
+                .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 
@@ -388,5 +433,20 @@ struct NotchGlow: View {
         let kick = exp(-phase * 5)
         let swell = (sin(t * 1.7) + sin(t * 2.9 + 1.3)) / 4 + 0.5
         return min(1, 0.6 * kick + 0.4 * swell)
+    }
+}
+
+/// The warning before a scheduled cut: an orange bolt that breathes, so it
+/// is noticed from the corner of an eye without flashing.
+private struct PowerWarningBolt: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 20)) { context in
+            let phase = context.date.timeIntervalSinceReferenceDate
+            let pulse = 0.55 + 0.45 * (0.5 + 0.5 * sin(phase * 2 * .pi / 1.6))
+            Image(systemName: "bolt.trianglebadge.exclamationmark.fill")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.orange)
+                .opacity(pulse)
+        }
     }
 }
