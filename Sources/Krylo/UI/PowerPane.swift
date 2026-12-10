@@ -66,6 +66,18 @@ struct PowerPane: View {
                 DayTimeline(day: day, now: time, height: 13, labels: true)
 
                 chips(day, at: time)
+
+                // What it was before the last change, in plain sight — like
+                // the bot's "previous schedule". A tooltip in a panel that
+                // never activates the app was too easy never to see.
+                if let was = power.previous[day.date] {
+                    Text(localized("was: %@", Self.list(was)))
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .strikethrough(color: Theme.tertiary)
+                        .foregroundStyle(Theme.tertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
         } else {
             Text(power.failed ? localized("Can't reach the schedule site") : localized("Loading schedule…"))
@@ -189,9 +201,13 @@ struct PowerPane: View {
             .font(.system(size: 9.5, weight: .semibold))
             .foregroundStyle(Color.orange)
             .lineLimit(1)
-            .help(localized("was: %@", was.isEmpty
-                            ? localized("No outages scheduled")
-                            : was.map { PowerStore.span($0) }.joined(separator: ", ")))
+            .help(localized("was: %@", Self.list(was)))
+    }
+
+    private static func list(_ outages: [PowerStore.Outage]) -> String {
+        outages.isEmpty
+            ? localized("No outages scheduled")
+            : outages.map { PowerStore.span($0) }.joined(separator: ", ")
     }
 
     private var footerText: String {
