@@ -91,9 +91,12 @@ struct LiveActivityView: View {
             return max(square, timers.remaining() >= 3600 ? 66 : 52)
         case .stopwatch:
             return max(square, timers.elapsed() >= 3600 ? 66 : 52)
-        case .idle, .powerWarning, .powerOff:
+        case .idle:
             // Room for a clock time on the right.
             return max(square, 50)
+        case .powerWarning, .powerOff:
+            // A time with a word in front: "в 22:00", "до 00:00".
+            return max(square, 66)
         case .music, nil:
             return square
         }
@@ -265,20 +268,20 @@ struct LiveActivityView: View {
             }
         case .powerWarning:
             // When it goes: the time, not a countdown — "at 18:00" is what
-            // people plan around.
-            powerTime(powerWarning?.start, color: .orange)
+            // people plan around. With the word, so it is not read as a clock.
+            powerTime(powerWarning?.start, format: "at %@", color: .orange)
         case .powerOff:
-            // When it comes back.
-            powerTime(powerOutage?.end, color: Color(red: 0.36, green: 0.86, blue: 0.55))
+            // When it comes back. A bare "00:00" read as a timer run out.
+            powerTime(powerOutage?.end, format: "till %@", color: Color(red: 0.36, green: 0.86, blue: 0.55))
         case .music, nil:
             LiveEqualizer(isPlaying: media.isPlaying && shown, color: accent)
         }
     }
 
     @ViewBuilder
-    private func powerTime(_ date: Date?, color: Color) -> some View {
+    private func powerTime(_ date: Date?, format: String, color: Color) -> some View {
         if let date {
-            Text(verbatim: PowerStore.clock.string(from: date))
+            Text(verbatim: localized(format, PowerStore.clock.string(from: date)))
                 .font(.system(size: 12.5, weight: .semibold).monospacedDigit())
                 .foregroundStyle(color)
                 .lineLimit(1)
