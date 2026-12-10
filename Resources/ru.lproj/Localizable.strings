@@ -261,3 +261,6 @@
 "Tabs" = "Вкладки";
 "Press keys…" = "Нажми сочетание…";
 "None" = "Нет";
+"Queue %@ · %@ · schedule changed" = "Очередь %@ · %@ · график изменили";
+"Outage extended until %@" = "Отключение продлили до %@";
+"Power is off until %@" = "Свет отключили до %@";

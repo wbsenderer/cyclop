@@ -24,7 +24,9 @@ struct PowerPane: View {
                     Text(footerText)
                         .font(.system(size: 9.5, weight: .medium))
                         .foregroundStyle(Theme.tertiary)
-                        .lineLimit(1)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(width: 136)
 
@@ -38,8 +40,6 @@ struct PowerPane: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .overlay(alignment: .topTrailing) { refreshButton }
-        // A change has been seen once the pane is left.
-        .onDisappear { power.acknowledgeChanges() }
     }
 
     // MARK: - Today
@@ -66,6 +66,18 @@ struct PowerPane: View {
                 DayTimeline(day: day, now: time, height: 13, labels: true)
 
                 chips(day, at: time)
+
+                // What it was before the last change, in plain sight — like
+                // the bot's "previous schedule". A tooltip in a panel that
+                // never activates the app was too easy never to see.
+                if let was = power.previous[day.date] {
+                    Text(localized("was: %@", Self.list(was)))
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .strikethrough(color: Theme.tertiary)
+                        .foregroundStyle(Theme.tertiary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
         } else {
             Text(power.failed ? localized("Can't reach the schedule site") : localized("Loading schedule…"))
@@ -76,30 +88,21 @@ struct PowerPane: View {
     }
 
     /// The day's cuts: gone ones struck through, the current one filled, the
-    /// next one outlined with how long it lasts. When they do not all fit,
-    /// the ones already over go first.
+    /// next one outlined with how long it lasts. All of them, wrapping onto a
+    /// second line when the day has many — dropping some to fit hid the very
+    /// cuts still ahead.
     private func chips(_ day: PowerStore.Day, at time: Date) -> some View {
         let next = day.outages.first { $0.start > time }
-        let ahead = day.outages.filter { $0.end > time }
-        return ViewThatFits(in: .horizontal) {
-            chipRow(day.outages, next: next, at: time)
-            chipRow(ahead, next: next, at: time)
-            chipRow(Array(ahead.prefix(2)), next: next, at: time)
-        }
-    }
-
-    private func chipRow(_ outages: [PowerStore.Outage], next: PowerStore.Outage?, at time: Date) -> some View {
-        HStack(spacing: 5) {
-            if outages.isEmpty {
-                Text(localized("No more outages scheduled"))
+        return FlowLayout(spacing: 5, lineSpacing: 5) {
+            if day.outages.isEmpty {
+                Text(localized("No outages scheduled"))
                     .font(.system(size: 10.5, weight: .medium))
                     .foregroundStyle(Self.on)
             }
-            ForEach(outages) { outage in
+            ForEach(day.outages) { outage in
                 chip(outage, isNext: outage == next, at: time)
             }
         }
-        .fixedSize(horizontal: true, vertical: false)
     }
 
     @ViewBuilder
@@ -198,9 +201,13 @@ struct PowerPane: View {
             .font(.system(size: 9.5, weight: .semibold))
             .foregroundStyle(Color.orange)
             .lineLimit(1)
-            .help(localized("was: %@", was.isEmpty
-                            ? localized("No outages scheduled")
-                            : was.map { PowerStore.span($0) }.joined(separator: ", ")))
+            .help(localized("was: %@", Self.list(was)))
+    }
+
+    private static func list(_ outages: [PowerStore.Outage]) -> String {
+        outages.isEmpty
+            ? localized("No outages scheduled")
+            : outages.map { PowerStore.span($0) }.joined(separator: ", ")
     }
 
     private var footerText: String {
@@ -440,6 +447,51 @@ private struct DayTimeline: View {
                     }
                 }
             }
+        }
+    }
+}
+
+// MARK: - Flow
+
+/// Left to right, wrapping to the next line when the row is full.
+private struct FlowLayout: Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var line: CGFloat = 0
+        var widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += line + lineSpacing
+                line = 0
+            }
+            x += size.width + spacing
+            line = max(line, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(widest, width), height: y + line)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var line: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += line + lineSpacing
+                line = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            line = max(line, size.height)
         }
     }
 }

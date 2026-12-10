@@ -257,3 +257,6 @@
 "Tabs" = "Вкладки";
 "Press keys…" = "Натисни поєднання…";
 "None" = "Немає";
+"Queue %@ · %@ · schedule changed" = "Черга %@ · %@ · графік змінили";
+"Outage extended until %@" = "Відключення подовжили до %@";
+"Power is off until %@" = "Світло вимкнули до %@";
