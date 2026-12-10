@@ -217,3 +217,27 @@
 "Choose an animated GIF for the notch" = "Выберите GIF для чёлки";
 "Penguin 3D" = "Пингвин 3D";
 "Keep It There Without Music" = "Показывать всегда, даже без музыки";
+
+/* Power schedule */
+"Power" = "Свет";
+"Power On" = "Свет есть";
+"Power Off" = "Света нет";
+"No Schedule" = "Нет графика";
+"Loading schedule…" = "Загружаю график…";
+"Can't reach the schedule site" = "Сайт с графиком не отвечает";
+"Off at %@ · in %@" = "Отключат в %@ · через %@";
+"On at %@ · in %@" = "Включат в %@ · через %@";
+"No more outages scheduled" = "Отключений больше не запланировано";
+"No outages scheduled" = "Отключений нет";
+"No schedule for tomorrow yet" = "Графика на завтра ещё нет";
+"%@ without power" = "%@ без света";
+"Schedule changed" = "График изменился";
+"was: %@" = "было: %@";
+"Queue %@ · updated %@" = "Очередь %@ · обновлён в %@";
+"Queue %@" = "Очередь %@";
+"Refresh Schedule" = "Обновить график";
+"Power (Prykarpattyaoblenergo)" = "Свет (Прикарпаттяобленерго)";
+"Queue" = "Очередь";
+"Warn in the Notch" = "Предупреждать в чёлке";
+"Warn Before" = "Предупреждать за";
+"Show While the Power Is Off" = "Показывать, пока нет света";

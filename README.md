@@ -28,6 +28,7 @@ folded notch widens to show the cover and an equalizer.
 | **Clipboard** | The last 40 copies, in memory only; a click puts one back. Password managers' entries are never kept |
 | **Snippets** | Your own list of things you are tired of typing. A click copies one. Kept in `snippets.json`, editable by hand |
 | **Calendar** | The next meeting with a countdown and a join button (Meet, Zoom, Teams and others). On the right, the whole of today (past ones dimmed, the current one marked) and the week ahead, by day. An account switcher (every Google account, iCloud, …) with names of your own, a calendar picker and a refresh button |
+| **Power** | Scheduled power cuts for your Prykarpattyaoblenergo queue (2.2 by default): power on or off right now with a countdown to the switch, today and tomorrow as 24-hour bars with every cut listed and the hours without power totalled. A changed schedule is flagged with what it was before. Refreshed every 15 minutes |
 | **Translate** | Type on the left, the translation appears on the right — offline, using macOS. Direction from the script: Russian ↔ English |
 | **Currency** | An amount on one side, another currency on the other; daily rates over the network, hourly and only while the tab is on |
 | **Notes** | Scratch notes: jot down, come back, delete; blank ones sweep themselves out |
@@ -40,7 +41,9 @@ folded notch widens to show the cover and an equalizer.
 cover, a dancing penguin (flat or 3D) or a GIF of your own, on the right an
 equalizer in the cover's colour. Around it, a pulsing glow — the cover's
 colour, a rainbow or a random one, with its own speed and strength. A running
-timer or stopwatch takes the wings instead of the music. It is drawing only:
+timer or stopwatch takes the wings instead of the music. Ten minutes (or 5, 15,
+30) before a scheduled power cut, an orange bolt and the time it goes take
+them over everything. It is drawing only:
 clicks on menu bar items next to the notch go through as usual.
 
 **Appearance.** Panel background — black, the cover's colours or gradients
@@ -130,10 +133,13 @@ Until then the app runs with none.
 
 ## Network and data
 
-Krylo goes online in three cases:
+Krylo goes online in four cases:
 
 - **Currency rates** — a public table of daily rates, while the tab is on.
 - **Spotify covers** — when the player itself did not provide one.
+- **Power cut schedule** — `be-svitlo.oe.if.ua`, Prykarpattyaoblenergo's
+  public schedule for the queue picked in Settings, every 15 minutes while
+  the Power tab is on the rail. Only the queue number is sent.
 - **QR codes of plain text** — the phone opens `wbsenderer.github.io/krylo`
   (the `gh-pages` branch). The text travels after `#` in the address, which
   browsers never send to the server, and the page wipes it from the address

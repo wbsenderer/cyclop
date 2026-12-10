@@ -5,7 +5,7 @@ import Combine
 final class NotchViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
         case media, shelf, clipboard, snippets, calendar, translate, currency, notes, teleprompter, utilities, settings
-        case timer, system
+        case timer, system, power
         var id: String { rawValue }
 
         var symbol: String {
@@ -23,6 +23,7 @@ final class NotchViewModel: ObservableObject {
             case .settings: return "gearshape.fill"
             case .timer: return "timer"
             case .system: return "gauge.with.dots.needle.50percent"
+            case .power: return "bolt.fill"
             }
         }
 
@@ -41,6 +42,7 @@ final class NotchViewModel: ObservableObject {
             case .settings: return localized("Settings")
             case .timer: return localized("Timer")
             case .system: return localized("System")
+            case .power: return localized("Power")
             }
         }
 
@@ -77,7 +79,12 @@ final class NotchViewModel: ObservableObject {
         /// rail: it is not something to hover past on the way to a track or a
         /// calendar, so it sits last, furthest from the tabs people actually
         /// rest on.
-        static let leftRail: [Tab] = [.media, .shelf, .clipboard, .snippets, .calendar, .translate]
+        ///
+        /// Krylo: the right column reached seven, so the icons are already
+        /// sized for seven; the power schedule takes the left rail's seventh
+        /// place without shrinking anything, next to the calendar it is read
+        /// alongside.
+        static let leftRail: [Tab] = [.media, .shelf, .clipboard, .snippets, .calendar, .power, .translate]
         static let rightRail: [Tab] = [.notes, .timer, .currency, .system, .teleprompter, .utilities, .settings]
 
         /// The icon height is never taller than with six on a rail — the
@@ -160,6 +167,8 @@ final class NotchViewModel: ObservableObject {
             screenshotFolder.resumeIfEnabled()
         case .currency:
             currencies.start()
+        case .power:
+            power.start()
         case .snippets, .translate, .notes, .teleprompter, .utilities, .settings, .timer, .system:
             break
         }
@@ -172,6 +181,7 @@ final class NotchViewModel: ObservableObject {
         case .calendar: calendar.stop()
         case .shelf: screenshotFolder.stop()
         case .currency: currencies.stop()
+        case .power: power.stop()
         // Taking the tab off the rail with the screen still covered would
         // leave the tap installed and no way back to it.
         case .utilities: keyboardLock.unlock()
@@ -269,6 +279,7 @@ final class NotchViewModel: ObservableObject {
     let timers = TimerStore()
     let system = SystemMonitor()
     let tools = ScreenTools()
+    let power = PowerStore()
 
     private var cancellables = Set<AnyCancellable>()
 

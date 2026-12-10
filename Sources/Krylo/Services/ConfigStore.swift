@@ -42,6 +42,10 @@ final class ConfigStore: ObservableObject {
         var notchCompanion = "cover"
         var notchGIF = ""
         var companionAlways = false
+        var powerQueue = "2.2"
+        var powerWarnMinutes = 10
+        var powerWarnInNotch = true
+        var powerShowWhileOff = false
 
         init() {}
 
@@ -69,6 +73,10 @@ final class ConfigStore: ObservableObject {
             notchCompanion = try c.decodeIfPresent(String.self, forKey: .notchCompanion) ?? d.notchCompanion
             notchGIF = try c.decodeIfPresent(String.self, forKey: .notchGIF) ?? d.notchGIF
             companionAlways = try c.decodeIfPresent(Bool.self, forKey: .companionAlways) ?? d.companionAlways
+            powerQueue = try c.decodeIfPresent(String.self, forKey: .powerQueue) ?? d.powerQueue
+            powerWarnMinutes = try c.decodeIfPresent(Int.self, forKey: .powerWarnMinutes) ?? d.powerWarnMinutes
+            powerWarnInNotch = try c.decodeIfPresent(Bool.self, forKey: .powerWarnInNotch) ?? d.powerWarnInNotch
+            powerShowWhileOff = try c.decodeIfPresent(Bool.self, forKey: .powerShowWhileOff) ?? d.powerShowWhileOff
         }
     }
 
@@ -225,6 +233,31 @@ final class ConfigStore: ObservableObject {
             value.companionAlways = newValue
             persist()
         }
+    }
+
+    /// Prykarpattyaoblenergo queue whose schedule the Power tab follows.
+    var powerQueue: String {
+        get { value.powerQueue }
+        set { objectWillChange.send(); value.powerQueue = newValue; persist() }
+    }
+
+    /// How long before a scheduled cut the notch warns.
+    var powerWarnMinutes: Int {
+        get { max(1, value.powerWarnMinutes) }
+        set { objectWillChange.send(); value.powerWarnMinutes = newValue; persist() }
+    }
+
+    static let powerWarnChoices = [5, 10, 15, 30]
+
+    var powerWarnInNotch: Bool {
+        get { value.powerWarnInNotch }
+        set { objectWillChange.send(); value.powerWarnInNotch = newValue; persist() }
+    }
+
+    /// The folded notch shows when the power is due back while it is off.
+    var powerShowWhileOff: Bool {
+        get { value.powerShowWhileOff }
+        set { objectWillChange.send(); value.powerShowWhileOff = newValue; persist() }
     }
 
     /// File name of the picked GIF inside the support folder; empty for none.
