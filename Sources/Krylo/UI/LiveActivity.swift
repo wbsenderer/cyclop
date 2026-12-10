@@ -52,7 +52,7 @@ struct LiveActivityView: View {
         if timers.isStopwatchRunning { return .stopwatch }
         if media.track != nil && media.isPlaying { return .music }
         if powerOutage != nil { return .powerOff }
-        if keepsCompanion { return .idle }
+        if config.showClock { return .idle }
         return nil
     }
 
@@ -70,17 +70,10 @@ struct LiveActivityView: View {
         return outage
     }
 
-    /// The penguin or the GIF stays out with no music on. Not the cover: with
-    /// nothing playing there is no cover to show.
-    private var keepsCompanion: Bool {
-        config.companionAlways
-            && (NotchCompanion(rawValue: config.notchCompanion) ?? .cover) != .cover
-    }
-
-    /// Whether the penguin moves: always while it is out on its own, with the
-    /// music otherwise.
+    /// The penguin dances to the music and stands still next to the clock:
+    /// a whole day of dancing to nothing would be a whole day of frames.
     private var dancing: Bool {
-        shown && (content == .idle || media.isPlaying)
+        shown && content == .music && media.isPlaying
     }
 
     private var wantsShow: Bool {
@@ -189,30 +182,47 @@ struct LiveActivityView: View {
             Image(systemName: "bolt.slash.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color(red: 1, green: 0.36, blue: 0.34))
-        case .music, .idle, nil:
+        case .idle:
+            // The date beside the time — unless the penguin keeps watch there.
+            if NotchCompanion.current == .penguin {
+                companion
+            } else {
+                TimelineView(.everyMinute) { context in
+                    Text(verbatim: Self.day(context.date))
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(Color.white.opacity(0.85))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+            }
+        case .music, nil:
             companion
         }
     }
 
-    /// The cover, the penguin, or the user's GIF — the cover whenever the
-    /// other two have nothing to show.
+    /// "Чт 10", "Thu 10" — in the language the app runs in.
+    private static func day(_ date: Date) -> String {
+        dayFormatter.string(from: date)
+            .replacingOccurrences(of: ".", with: "")
+            .replacingOccurrences(of: ",", with: "")
+            .sentenceCased
+    }
+
+    private static let dayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: appLanguage)
+        formatter.setLocalizedDateFormatFromTemplate("EEEd")
+        return formatter
+    }()
+
+    /// The cover or the penguin.
     @ViewBuilder
     private var companion: some View {
         let side = max(12, notchSize.height - 10)
-        switch NotchCompanion(rawValue: config.notchCompanion) ?? .cover {
+        switch NotchCompanion.current {
         case .penguin:
-            DancingPenguin(look: .flat, isPlaying: dancing, bpm: config.glowSpeed)
+            DancingPenguin(isPlaying: dancing, bpm: config.glowSpeed)
                 .frame(width: side + 2, height: side + 2)
-        case .penguin3D:
-            DancingPenguin(look: .shaded, isPlaying: dancing, bpm: config.glowSpeed)
-                .frame(width: side + 2, height: side + 2)
-        case .gif:
-            if let url = NotchGIF.file {
-                AnimatedGIF(url: url)
-                    .frame(width: side, height: side)
-            } else {
-                artwork
-            }
         case .cover:
             artwork
         }

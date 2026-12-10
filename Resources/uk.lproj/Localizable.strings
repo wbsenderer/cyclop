@@ -1,0 +1,241 @@
+/* Krylo — українська. Ключі — англійський текст, тож рядок без перекладу
+   просто лишиться англійським, а не перетвориться на ідентифікатор. */
+
+/* Вкладки */
+"Music" = "Музика";
+"Shelf" = "Полиця";
+"Clipboard" = "Буфер";
+"Snippets" = "Заготовки";
+"Calendar" = "Календар";
+"Translate" = "Переклад";
+"Currency" = "Валюта";
+"Settings" = "Налаштування";
+
+/* Меню-бар */
+"Open Panel" = "Відкрити панель";
+"Quit" = "Вийти";
+
+/* Вкладка налаштувань */
+"General" = "Загальне";
+"Launch at Login" = "Запускати під час входу";
+"Show Menu Bar Icon" = "Показувати іконку в меню-барі";
+"Open Delay" = "Затримка відкриття";
+"%d ms" = "%d мс";
+"Show in Panel" = "Показувати в панелі";
+"Displays" = "Дисплеї";
+"Show on All Displays" = "Показувати на всіх дисплеях";
+"Full-Height Notch Without a Cutout" = "Високий чубчик на екранах без вирізу";
+
+"Screenshots" = "Скриншоти";
+"Save Clipboard Screenshots" = "Зберігати скриншоти з буфера";
+"Watch Screenshots Folder" = "Стежити за текою знімків";
+"Choose Screenshots Folder" = "Вибір теки для знімків";
+"Cyclop will watch this folder for new screenshots and add them to the shelf." = "Krylo стежитиме за цією текою й кластиме нові знімки на полицю.";
+"Watch" = "Стежити";
+"Show Screenshots Folder" = "Показати теку скриншотів";
+"Clear Screenshots Folder" = "Очистити теку знімків";
+"Clear Screenshots Folder (%@)" = "Очистити теку знімків (%@)";
+"Show Snippets File" = "Показати файл заготовок";
+
+"Configuration" = "Конфігурація";
+"Show Config File" = "Показати файл конфігурації";
+"config.json is broken — click to open; nothing is overwritten" = "config.json не читається — натисни, щоб відкрити; поверх нічого не пишеться";
+
+"Cyclop" = "Krylo";
+"Quit Cyclop" = "Вийти з Krylo";
+
+/* Полиця */
+"Selected: %d" = "Вибрано: %d";
+"Deselect" = "Зняти вибір";
+"Clear" = "Очистити";
+"Copy" = "Копіювати";
+"Open" = "Відкрити";
+"Show in Finder" = "Показати у Finder";
+"Remove from Shelf" = "Прибрати з полиці";
+
+/* Музика */
+"No artwork" = "Обкладинки немає";
+"Nothing is playing" = "Нічого не грає";
+
+/* Заготовки */
+"Add a snippet" = "Додати заготовку";
+"Name" = "Назва";
+"Text" = "Текст";
+"Delete" = "Видалити";
+"Nothing here yet — add with +" = "Поки порожньо — додай через +";
+"snippets.json is broken — click to open; nothing is overwritten" = "snippets.json не читається — натисни, щоб відкрити; поверх нічого не пишеться";
+
+/* Нотатки */
+"Notes" = "Нотатки";
+"New Note" = "Нова нотатка";
+"Empty note" = "Порожня нотатка";
+"Jot something down…" = "Занотуй щось…";
+
+/* Переклад */
+"Translation Languages…" = "Мови перекладу…";
+"Retry" = "Повторити";
+"The %@ → %@ language pack is not installed." = "Не завантажено мовний пакет %@ → %@.";
+"macOS does not translate this pair of languages." = "macOS не перекладає цю пару мов.";
+
+/* Валюта */
+"Search currency" = "Пошук валюти";
+"Swap currencies" = "Поміняти валюти";
+"No currencies match" = "Нічого не знайдено";
+
+/* Календар */
+"Join" = "Під'єднатися";
+"Join · %@" = "Під'єднатися · %@";
+"No other meetings this week" = "Інших зустрічей цього тижня немає";
+"See your next meetings" = "Показати найближчі зустрічі";
+"Cyclop needs access to Calendar. It is the only permission\nthe app asks for, and only for this tab." = "Потрібен доступ до Календаря. Це єдиний дозвіл,\nякий просить Krylo — і лише для цієї вкладки.";
+"Continue" = "Продовжити";
+"Calendar access is off" = "Доступ до Календаря закрито";
+"Settings → Privacy → Calendars" = "Параметри → Конфіденційність → Календарі";
+"No more meetings" = "Зустрічей більше немає";
+"Nothing on the calendar for the next day" = "Найближчу добу календар порожній";
+"Untitled" = "Без назви";
+"Calendars" = "Календарі";
+"Done" = "Готово";
+
+/* Відлік з малої літери: велику ставить те місце, де будується підпис. */
+"now" = "іде зараз";
+"any moment" = "от-от";
+"tomorrow" = "завтра";
+"in %d min" = "за %d хв";
+"in %d h" = "за %d год";
+"in %d h %d min" = "за %d год %d хв";
+"in %d d" = "за %d дн";
+
+/* Збережені знімки. Ключ — сам формат дати. */
+"Screenshot" = "Знімок";
+"yyyy-MM-dd 'at' HH.mm.ss" = "yyyy-MM-dd 'о' HH.mm.ss";
+
+/* Режим приватності */
+"Hide Contents" = "Приховувати вміст";
+"Hidden" = "Приховано";
+"Show" = "Показати";
+"Hide" = "Приховати";
+"All" = "Усе";
+
+"Teleprompter" = "Телесуфлер";
+"Paste the script here" = "Вставте сюди сценарій";
+"Ready" = "Готово";
+"Utilities" = "Утиліти";
+"Lock Keyboard" = "Заблокувати клавіатуру";
+"Wipe the keys and the screen. Hold Esc or − for %d s to\nunlock; it also unlocks by itself after a minute" = "Протри клавіші та екран. Щоб розблокувати — тримай Esc\nабо − %d с; само зніметься за хвилину";
+"Allow in Settings" = "Дозволити в налаштуваннях";
+"Input is protected" = "Введення захищене";
+"Could not take over input" = "Не вдалося перехопити введення";
+"Still unlocking" = "Ще розблоковується";
+"Lock ended early" = "Блокування перервалося";
+"An app turned on secure keyboard entry, so keys stopped\nreaching the lock. It ended instead of pretending" = "Програма ввімкнула захищене введення, і натискання перестали\nдоходити до блокування. Воно знялося, а не вдало вигляд";
+"The previous lock is still being taken down.\nPress again in a moment" = "Попереднє блокування ще знімається.\nНатисни знову за мить";
+"An app is holding secure keyboard entry — a password field,\na password manager, a terminal. Close it and press again" = "Якась програма тримає захищене введення — поле пароля,\nменеджер паролів, термінал. Закрий її й натисни знову";
+"The system refused the event tap. Re-granting Accessibility\nusually fixes it — the permission is tied to the app's signature" = "Система не дала перехопити події. Зазвичай допомагає видати\nУніверсальний доступ заново — він прив'язаний до підпису збірки";
+"Cyclop needs Accessibility to swallow keys and clicks.\nSystem Settings → Privacy & Security → Accessibility" = "Потрібен Універсальний доступ, щоб гасити натискання й кліки.\nПараметри → Конфіденційність → Універсальний доступ";
+"Keyboard and trackpad are locked" = "Клавіатуру й трекпад заблоковано";
+"Hold Esc or − for %d s" = "Тримай Esc або − %d с";
+"Unlocks by itself in %d s" = "Само зніметься за %d с";
+
+/* Фон панелі */
+"Background" = "Фон";
+"Black" = "Чорний";
+"From Album Cover" = "З обкладинки";
+"Aurora" = "Аврора";
+"Ocean" = "Океан";
+"Sunset" = "Захід";
+"Forest" = "Ліс";
+"Graphite" = "Графіт";
+
+/* Іконка в меню-барі */
+"Menu Bar Icon" = "Іконка в меню-барі";
+"Custom Image…" = "Своя картинка…";
+"Choose a picture for the menu bar. A silhouette on a transparent background looks best." = "Виберіть картинку для меню-бару. Найкраще виглядає силует на прозорому тлі.";
+
+"Music and Timer in Folded Notch" = "Трек і таймер у згорнутому чубчику";
+
+/* Таймер, система, утиліти */
+"%@ left" = "ще %@";
+"%@ of %@" = "%@ з %@";
+"%d h %d min" = "%d год %d хв";
+"%d min" = "%d хв";
+"Battery" = "Батарея";
+"Charging" = "Заряджається";
+"Click any pixel — its HEX goes to the clipboard" = "Клік по будь-якому пікселю — HEX у буфер";
+"Close" = "Закрити";
+"Color Picker" = "Піпетка";
+"Copied: %@" = "Скопійовано: %@";
+"Copy a link or some text first" = "Спочатку скопіюй посилання або текст";
+"Could not start the screen selection" = "Не вдалося запустити виділення екрана";
+"Estimating…" = "Рахую…";
+"GB" = "ГБ";
+"Heaviest right now" = "Найбільше навантажують";
+"KB/s" = "КБ/с";
+"Lap %d" = "Коло %d";
+"MB/s" = "МБ/с";
+"Memory" = "Пам'ять";
+"Network" = "Мережа";
+"No text found in that area" = "У цій області немає тексту";
+"On power" = "Від мережі";
+"Point your phone's camera at the code" = "Наведи камеру телефона на код";
+"Processor" = "Процесор";
+"QR from Clipboard" = "QR з буфера";
+"Select an area — its text goes to the clipboard" = "Виділи область — текст потрапить у буфер";
+"Stopwatch" = "Секундомір";
+"System" = "Система";
+"Text from Screen" = "Текст з екрана";
+"Timer" = "Таймер";
+"Too long for a QR code" = "Задовго для QR-коду";
+"Turns the copied link into a code for your phone" = "Посилання з буфера — у код для телефона";
+"full in %@" = "до повної %@";
+"Clear Script" = "Очистити текст";
+"Click again to clear" = "Натисни ще раз, щоб очистити";
+"The phone opens the link" = "Телефон відкриє посилання";
+"The phone opens a page with a Copy button" = "Телефон відкриє сторінку з кнопкою «Скопіювати»";
+"Notch Glow" = "Світіння чубчика";
+"Off" = "Ні";
+"Cover" = "Обкладинка";
+"Rainbow" = "Веселка";
+"Random" = "Випадковий";
+"Glow Speed" = "Швидкість світіння";
+"Glow Strength" = "Сила світіння";
+"%d BPM" = "%d уд/хв";
+"All Accounts" = "Усі";
+"Today" = "Сьогодні";
+"Tomorrow" = "Завтра";
+"Refresh Calendars" = "Оновити календарі";
+"Accounts" = "Акаунти";
+"Leave empty to use the name from macOS" = "Порожньо — ім'я як у macOS";
+"Left of Notch" = "Ліворуч у чубчику";
+"Penguin" = "Пінгвін";
+
+/* Графік відключень */
+"Power" = "Світло";
+"Power On" = "Світло є";
+"Power Off" = "Світла немає";
+"No Schedule" = "Немає графіка";
+"Loading schedule…" = "Завантажую графік…";
+"Can't reach the schedule site" = "Сайт із графіком не відповідає";
+"Off at %@ · in %@" = "Вимкнуть о %@ · за %@";
+"On at %@ · in %@" = "Увімкнуть о %@ · за %@";
+"No more outages scheduled" = "Відключень більше не заплановано";
+"No outages scheduled" = "Відключень немає";
+"No schedule for tomorrow yet" = "Графіка на завтра ще немає";
+"%@ without power" = "%@ без світла";
+"Schedule changed" = "Графік змінився";
+"was: %@" = "було: %@";
+"Queue %@ · updated %@" = "Черга %@ · оновлено о %@";
+"Queue %@" = "Черга %@";
+"Refresh Schedule" = "Оновити графік";
+"Power (Prykarpattyaoblenergo)" = "Світло (Прикарпаттяобленерго)";
+"Queue" = "Черга";
+"Warn in the Notch" = "Попереджати в чубчику";
+"Warn Before" = "Попереджати за";
+"Show While the Power Is Off" = "Показувати, поки немає світла";
+
+/* Годинник і мова */
+"Date and Time in the Notch" = "Дата й час у чубчику";
+"Language" = "Мова";
+"Auto" = "Авто";
+"The language changes after a restart" = "Мова зміниться після перезапуску";
+"Restart" = "Перезапустити";

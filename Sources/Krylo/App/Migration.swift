@@ -20,6 +20,7 @@ enum Migration {
     private static let newName = "Krylo"
 
     static func run() {
+        sweepNotchGIFs()
         let defaults = UserDefaults.standard
         guard !defaults.bool(forKey: doneKey) else { return }
         defaults.set(true, forKey: doneKey)
@@ -57,6 +58,19 @@ enum Migration {
         // gets the new mark. A deliberate choice is kept.
         if movedSupport {
             switchDefaultIcon(in: newSupport.appendingPathComponent("config.json"))
+        }
+    }
+
+    /// The GIF companion is gone. Its picture was the app's own copy, made
+    /// when it was picked (`notch-<time>.gif` next to `config.json`) — the
+    /// original stays wherever the user had it — so the copy goes too.
+    private static func sweepNotchGIFs() {
+        let fm = FileManager.default
+        let folder = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(newName, isDirectory: true)
+        guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { return }
+        for name in names where name.hasPrefix("notch-") && name.hasSuffix(".gif") {
+            try? fm.removeItem(at: folder.appendingPathComponent(name))
         }
     }
 

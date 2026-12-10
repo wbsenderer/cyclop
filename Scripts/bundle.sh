@@ -27,7 +27,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleName</key><string>Krylo</string>
     <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleLocalizations</key>
-    <array><string>en</string><string>ru</string></array>
+    <array><string>en</string><string>ru</string><string>uk</string></array>
     <key>CFBundleDisplayName</key><string>Krylo</string>
     <key>CFBundleIdentifier</key><string>com.prspkn.krylo</string>
     <key>CFBundleExecutable</key><string>Krylo</string>
