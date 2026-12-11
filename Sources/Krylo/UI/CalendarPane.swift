@@ -429,7 +429,7 @@ struct CalendarPane: View {
                 )
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(RowPress())
             .disabled(isOver)
 
             if !isOver, !isNext, meeting.link != nil, showsJoin(meeting) {
@@ -613,5 +613,17 @@ struct CalendarPane: View {
                 .foregroundStyle(Theme.tertiary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// A list row that visibly takes the press, so a click that landed is seen
+/// to have landed.
+private struct RowPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0))
+            )
     }
 }

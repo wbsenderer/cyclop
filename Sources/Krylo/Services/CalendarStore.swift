@@ -286,7 +286,11 @@ final class CalendarStore: ObservableObject {
             .map { event in
                 let link = MeetingLink.find(in: event)
                 return Meeting(
-                    id: event.eventIdentifier ?? "\(event.startDate.timeIntervalSince1970)-\(event.title ?? "")",
+                    // Per occurrence. A repeating meeting's occurrences all
+                    // share one eventIdentifier, so "Retention, daily" on
+                    // Monday was the same row as today's: picking it picked
+                    // today's, and the list held duplicate ids.
+                    id: "\(event.eventIdentifier ?? event.title ?? "")|\(Int(event.startDate.timeIntervalSince1970))",
                     title: event.title ?? localized("Untitled"),
                     start: event.startDate,
                     end: event.endDate,
