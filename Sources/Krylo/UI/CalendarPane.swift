@@ -33,10 +33,10 @@ struct CalendarPane: View {
     /// way somewhere must not change anything.
     @State private var picked: String?
 
-    /// How early a meeting's own Join button shows in the list without
-    /// hovering: people join a few minutes ahead, and while the meeting
+    /// How early a meeting's own Join button shows in the list by itself:
+    /// people join a few minutes ahead, and while the meeting
     /// before it is still on, the big button on the left belongs to that one.
-    private static let joinLead: TimeInterval = 15 * 60
+    private static let joinLead: TimeInterval = 5 * 60
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -351,7 +351,7 @@ struct CalendarPane: View {
     /// that overlaps `next` in time gets its own Join button — otherwise the
     /// only way in is switching to Calendar, and the whole point of an
     /// overlap is that two meetings are joinable right now, not just one.
-    /// So does one starting within a quarter of an hour, to join early while
+    /// So does one starting within five minutes, to join early while
     /// the meeting before it still holds the left. Any other is a click away:
     /// clicking a row puts it on the left with the big button.
     private var rest: some View {
@@ -390,43 +390,51 @@ struct CalendarPane: View {
         // Lit: the one on the left, whether picked or next.
         let isNext = meeting.id == focus?.id
         return HStack(spacing: 7) {
-            Circle()
-                .fill(Color(meeting.calendarColor))
-                .frame(width: 5, height: 5)
-            Text(Self.clock.string(from: meeting.start))
-                .font(.system(size: 10, weight: isNext ? .semibold : .medium).monospacedDigit())
-                .foregroundStyle(isNext ? Color.white : Theme.secondary)
-                .frame(width: 34, alignment: .leading)
-            SpoilerText(
-                text: meeting.title,
-                hidden: hidden,
-                font: .system(size: 10.5, weight: isNext ? .semibold : .regular),
-                color: isNext ? Color.white : Theme.tertiary,
-                height: 11,
-                seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
-            )
-            if meeting.isRunning {
-                Text(localized("now"))
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(Color.green.opacity(0.9))
+            // A Button, not a tap gesture: the panel is rarely the key window,
+            // and a gesture there misses the first click where a button
+            // takes it. The camera stays outside it — a button inside a
+            // button would fight over the click.
+            Button {
+                guard !isOver else { return }
+                picked = (picked == meeting.id || meeting.id == calendar.next?.id) ? nil : meeting.id
+            } label: {
+                HStack(spacing: 7) {
+                    Circle()
+                        .fill(Color(meeting.calendarColor))
+                        .frame(width: 5, height: 5)
+                    Text(Self.clock.string(from: meeting.start))
+                        .font(.system(size: 10, weight: isNext ? .semibold : .medium).monospacedDigit())
+                        .foregroundStyle(isNext ? Color.white : Theme.secondary)
+                        .frame(width: 34, alignment: .leading)
+                    SpoilerText(
+                        text: meeting.title,
+                        hidden: hidden,
+                        font: .system(size: 10.5, weight: isNext ? .semibold : .regular),
+                        color: isNext ? Color.white : Theme.tertiary,
+                        height: 11,
+                        seed: UInt64(bitPattern: Int64(meeting.id.hashValue))
+                    )
+                    if meeting.isRunning {
+                        Text(localized("now"))
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Color.green.opacity(0.9))
+                    }
+                    Spacer(minLength: 4)
+                }
+                .frame(minHeight: 18)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        .fill(isNext && isPicked ? Theme.surfaceHover : Color.clear)
+                )
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .disabled(isOver)
+
             if !isOver, !isNext, meeting.link != nil, showsJoin(meeting) {
-                Spacer(minLength: 4)
                 joinButton(for: meeting)
             }
-        }
-        .frame(minHeight: 18)
-        .padding(.horizontal, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(isNext && isPicked ? Theme.surfaceHover : Color.clear)
-        )
-        .contentShape(Rectangle())
-        // A click puts the meeting on the left, with its big Join button;
-        // a second click, or one on the meeting already there, goes back.
-        .onTapGesture {
-            guard !isOver else { return }
-            picked = (picked == meeting.id || meeting.id == calendar.next?.id) ? nil : meeting.id
         }
         .opacity(isOver ? 0.4 : 1)
     }
