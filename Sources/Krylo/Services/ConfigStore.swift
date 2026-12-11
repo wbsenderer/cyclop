@@ -41,6 +41,9 @@ final class ConfigStore: ObservableObject {
         /// Modifiers held with 1…9, 0 to jump to a tab; 0 for none.
         var hotkeyTabModifiers: UInt = Shortcut.defaultTabModifiers
         var fullSizeDrawnNotch = false
+        /// "all", "builtin" or "external"; empty until chosen, then the old
+        /// all-displays switch decides.
+        var displayMode = ""
         var openDelay: Double = 0.2
         var panelBackground = "black"
         var menuBarIcon = "krylo.feather"
@@ -76,6 +79,7 @@ final class ConfigStore: ObservableObject {
             hotkeyPanel = try c.decodeIfPresent(Shortcut.self, forKey: .hotkeyPanel) ?? d.hotkeyPanel
             hotkeyTabModifiers = try c.decodeIfPresent(UInt.self, forKey: .hotkeyTabModifiers) ?? d.hotkeyTabModifiers
             fullSizeDrawnNotch = try c.decodeIfPresent(Bool.self, forKey: .fullSizeDrawnNotch) ?? d.fullSizeDrawnNotch
+            displayMode = try c.decodeIfPresent(String.self, forKey: .displayMode) ?? d.displayMode
             openDelay = try c.decodeIfPresent(Double.self, forKey: .openDelay) ?? d.openDelay
             panelBackground = try c.decodeIfPresent(String.self, forKey: .panelBackground) ?? d.panelBackground
             menuBarIcon = try c.decodeIfPresent(String.self, forKey: .menuBarIcon) ?? d.menuBarIcon
@@ -131,6 +135,19 @@ final class ConfigStore: ObservableObject {
     var showOnAllDisplays: Bool {
         get { value.showOnAllDisplays }
         set { value.showOnAllDisplays = newValue; persist() }
+    }
+
+    /// Which displays get the notch: every one, only the Mac's own screen, or
+    /// only external monitors. Before this was a choice it was the switch
+    /// above, so an unset value reads it: on meant every display, off meant
+    /// the Mac's own.
+    var displayMode: String {
+        get { value.displayMode.isEmpty ? (value.showOnAllDisplays ? "all" : "builtin") : value.displayMode }
+        set {
+            value.displayMode = newValue
+            value.showOnAllDisplays = newValue == "all"
+            persist()
+        }
     }
 
     /// Brings back the notch drawn the full height of the menu bar on displays

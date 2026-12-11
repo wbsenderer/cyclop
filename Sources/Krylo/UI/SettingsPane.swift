@@ -17,7 +17,7 @@ struct SettingsPane: View {
     @State var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State var menuBarIconVisible = AppDelegate.isMenuBarIconVisible
     @State var saveClipboardImages = NotchViewModel.saveClipboardImagesEnabled
-    @State var allDisplays = NotchGeometry.showsOnAllDisplays
+    @State var displayMode = NotchGeometry.displayMode
     @State var fullSizeNotch = NotchGeometry.drawsFullSizeNotch
     @State var openDelay = ConfigStore.shared.openDelay
     @State var language = InterfaceLanguage.chosen
@@ -122,11 +122,7 @@ struct SettingsPane: View {
                 }
 
                 section(localized("Displays")) {
-                    toggleRow(
-                        symbol: "display.2",
-                        title: localized("Show on All Displays"),
-                        isOn: allDisplaysBinding
-                    )
+                    displayModeRow
                     toggleRow(
                         symbol: "rectangle.topthird.inset.filled",
                         title: localized("Full-Height Notch Without a Cutout"),
@@ -209,7 +205,7 @@ struct SettingsPane: View {
             // below it — re-read for the same reason as the rest of this block.
             menuBarIconVisible = AppDelegate.isMenuBarIconVisible
             saveClipboardImages = NotchViewModel.saveClipboardImagesEnabled
-            allDisplays = NotchGeometry.showsOnAllDisplays
+            displayMode = NotchGeometry.displayMode
             fullSizeNotch = NotchGeometry.drawsFullSizeNotch
             // `config.json` is meant to be edited by hand too.
             openDelay = ConfigStore.shared.openDelay
@@ -262,17 +258,39 @@ struct SettingsPane: View {
         )
     }
 
-    /// Turning this off folds the panel back to one screen — the notched one
-    /// if this Mac has a notch, the main display otherwise. The panels are
-    /// rebuilt on the spot, so the switch is its own confirmation.
-    var allDisplaysBinding: Binding<Bool> {
-        Binding(
-            get: { allDisplays },
-            set: { wants in
-                allDisplays = wants
-                NotchGeometry.showsOnAllDisplays = wants
+    /// Which screens get the notch. The panels are rebuilt on the spot, so
+    /// the choice is its own confirmation.
+    var displayModeRow: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "display.2")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.secondary)
+                .frame(width: 16)
+            Text(localized("Show On"))
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            HStack(spacing: 3) {
+                ForEach(NotchGeometry.DisplayMode.allCases, id: \.self) { mode in
+                    let selected = mode == displayMode
+                    Button {
+                        displayMode = mode
+                        NotchGeometry.displayMode = mode
+                    } label: {
+                        Text(mode.title)
+                            .font(.system(size: 10.5, weight: .medium))
+                            .foregroundStyle(selected ? Color.white : Theme.secondary)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(Capsule().fill(selected ? Theme.surfaceHover : Color.clear))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-        )
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
     }
 
     /// Where a display has no cutout, the notch is drawn as a thin strip along
