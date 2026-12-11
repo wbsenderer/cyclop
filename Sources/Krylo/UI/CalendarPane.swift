@@ -340,12 +340,11 @@ struct CalendarPane: View {
 
     // MARK: - Agenda
 
-    /// The meeting on the left: the one picked from the list while it is not
-    /// over, otherwise the next one.
+    /// The meeting on the left: the one picked from the list — over or not:
+    /// a call is often rejoined after it has run past its slot — otherwise
+    /// the next one.
     private var focus: CalendarStore.Meeting? {
-        if let picked,
-           let meeting = calendar.agenda.first(where: { $0.id == picked }),
-           meeting.end > calendar.now {
+        if let picked, let meeting = calendar.agenda.first(where: { $0.id == picked }) {
             return meeting
         }
         return calendar.next
@@ -480,7 +479,6 @@ struct CalendarPane: View {
             // takes it. The camera stays outside it — a button inside a
             // button would fight over the click.
             Button {
-                guard !isOver else { return }
                 picked = (picked == meeting.id || meeting.id == calendar.next?.id) ? nil : meeting.id
             } label: {
                 HStack(spacing: 7) {
@@ -515,7 +513,6 @@ struct CalendarPane: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(RowPress())
-            .disabled(isOver)
 
             // The camera only where it is wanted now: meetings on right now
             // and one starting within five minutes, to join a little early.
