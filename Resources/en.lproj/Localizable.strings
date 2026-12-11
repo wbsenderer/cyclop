@@ -265,3 +265,4 @@
 "Queue %@ · %@ · schedule changed" = "Queue %@ · %@ · schedule changed";
 "Outage extended until %@" = "Outage extended until %@";
 "Power is off until %@" = "Power is off until %@";
+"Back to Current Meeting" = "Back to Current Meeting";
