@@ -266,3 +266,26 @@
 "Power is off until %@" = "Свет отключили до %@";
 "Back to Current Meeting" = "К текущей встрече";
 "Drag to reorder" = "Перетащи, чтобы поменять порядок";
+
+/* Mail */
+"Mail" = "Почта";
+"No access to Mail" = "Нет доступа к «Почте»";
+"System Settings → Privacy & Security → Automation → Krylo → Mail" = "Системные настройки → Конфиденциальность и безопасность → Автоматизация → Krylo → включи «Почта»";
+"Open Settings" = "Открыть настройки";
+"No accounts in Mail" = "В «Почте» нет аккаунтов";
+"System Settings → Internet Accounts → your account → turn on Mail" = "Системные настройки → Учётные записи интернета → твой аккаунт → включи «Почта»";
+"Open Internet Accounts" = "Открыть учётные записи";
+"Mail did not answer" = "«Почта» не ответила";
+"Open Mail once and try again." = "Открой «Почту» один раз и попробуй снова.";
+"Open Mail" = "Открыть «Почту»";
+"Loading mail…" = "Загружаю почту…";
+"Recent" = "Последние";
+"Unread · %d" = "Непрочитанные · %d";
+"Unread" = "Непрочитанные";
+"Refresh" = "Обновить";
+"No unread mail" = "Непрочитанных нет";
+"No mail in the last days" = "За последние дни писем нет";
+"No subject" = "Без темы";
+"Open in Mail" = "Открыть в «Почте»";
+"Yesterday" = "Вчера";
+"%d unread" = "%d непрочит.";
