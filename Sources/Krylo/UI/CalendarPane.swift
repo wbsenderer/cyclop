@@ -33,11 +33,6 @@ struct CalendarPane: View {
     /// way somewhere must not change anything.
     @State private var picked: String?
 
-    /// How early a meeting's own Join button shows in the list by itself:
-    /// people join a few minutes ahead, and while the meeting
-    /// before it is still on, the big button on the left belongs to that one.
-    private static let joinLead: TimeInterval = 5 * 60
-
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Group {
@@ -432,18 +427,15 @@ struct CalendarPane: View {
             .buttonStyle(RowPress())
             .disabled(isOver)
 
-            if !isOver, !isNext, meeting.link != nil, showsJoin(meeting) {
+            // Every meeting still ahead that has a call link gets its own
+            // camera: join any of them, early or not, in one click.
+            if !isOver, meeting.link != nil {
                 joinButton(for: meeting)
             }
         }
         .opacity(isOver ? 0.4 : 1)
     }
 
-    private func showsJoin(_ meeting: CalendarStore.Meeting) -> Bool {
-        if let next = calendar.next, meeting.overlaps(next) { return true }
-        let lead = meeting.start.timeIntervalSince(calendar.now)
-        return lead <= Self.joinLead
-    }
 
     private struct DayGroup: Identifiable {
         let day: Date
@@ -488,10 +480,11 @@ struct CalendarPane: View {
             calendar.join(meeting)
         } label: {
             Image(systemName: "video.fill")
-                .font(.system(size: 9))
+                .font(.system(size: 10))
                 .foregroundStyle(.white)
-                .frame(width: 18, height: 18)
+                .frame(width: 22, height: 22)
                 .background(Circle().fill(Theme.surfaceHover))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(localized("Join"))
