@@ -65,9 +65,10 @@ struct NotchContentView: View {
             .frame(width: size.width + 2 * topRadius, height: size.height)
             .shadow(color: .black.opacity(isOpen ? 0.5 : 0), radius: 18, y: 8)
 
-            // Only over a real cutout: a drawn notch on another display is a
-            // thin strip, with no room for a cover in it.
-            if panel.geometry.isPhysical {
+            // Over a real cutout, or over a drawn notch kept at full height
+            // (Settings → Displays): the default drawn notch on another
+            // display is a thin strip, with no room for a cover in it.
+            if panel.geometry.isPhysical || panel.geometry.drawsFullSize {
                 LiveActivityView(
                     media: vm.media,
                     timers: vm.timers,
