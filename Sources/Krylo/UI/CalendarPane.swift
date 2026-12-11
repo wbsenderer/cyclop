@@ -27,8 +27,11 @@ struct CalendarPane: View {
     /// Spins the refresh arrow once per press, so the press visibly landed
     /// even when nothing on screen changes.
     @State private var refreshTurns = 0.0
-    /// The agenda row under the pointer: it shows its Join button.
-    @State private var hoveredRow: String?
+    /// A meeting picked from the list: it takes the left side, Join button
+    /// and all, until picked again, the "back" link, or leaving the tab.
+    /// A click rather than hovering — a pointer passing over the list on its
+    /// way somewhere must not change anything.
+    @State private var picked: String?
 
     /// How early a meeting's own Join button shows in the list without
     /// hovering: people join a few minutes ahead, and while the meeting
@@ -52,8 +55,8 @@ struct CalendarPane: View {
                             if calendar.accounts.count > 1 {
                                 accountBar
                             }
-                            if let next = calendar.next {
-                                agenda(next: next)
+                            if let shown = focus {
+                                agenda(next: shown)
                             } else {
                                 emptyState
                             }
@@ -252,6 +255,22 @@ struct CalendarPane: View {
 
     // MARK: - Agenda
 
+    /// The meeting on the left: the one picked from the list while it is not
+    /// over, otherwise the next one.
+    private var focus: CalendarStore.Meeting? {
+        if let picked,
+           let meeting = calendar.agenda.first(where: { $0.id == picked }),
+           meeting.end > calendar.now {
+            return meeting
+        }
+        return calendar.next
+    }
+
+    private var isPicked: Bool {
+        guard let focus else { return false }
+        return focus.id == picked && focus.id != calendar.next?.id
+    }
+
     private func agenda(next: CalendarStore.Meeting) -> some View {
         HStack(alignment: .top, spacing: 18) {
             VStack(alignment: .leading, spacing: 0) {
@@ -276,6 +295,27 @@ struct CalendarPane: View {
                     .lineLimit(1)
                     .padding(.top, 4)
                     .padding(.leading, 14)
+
+                // No title in it: with the agenda covered for privacy it
+                // would give the current meeting away.
+                if isPicked {
+                    Button {
+                        picked = nil
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "arrow.uturn.backward")
+                                .font(.system(size: 9, weight: .semibold))
+                            Text(localized("Back to Current Meeting"))
+                                .font(.system(size: 10.5, weight: .medium))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(Theme.tertiary)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                    .padding(.leading, 14)
+                }
 
                 Spacer(minLength: 10)
 
@@ -304,6 +344,7 @@ struct CalendarPane: View {
             rest
         }
         .padding(.top, 4)
+        .onDisappear { picked = nil }
     }
 
     /// Everything after the next meeting, as a column on the right. A meeting
@@ -311,8 +352,8 @@ struct CalendarPane: View {
     /// only way in is switching to Calendar, and the whole point of an
     /// overlap is that two meetings are joinable right now, not just one.
     /// So does one starting within a quarter of an hour, to join early while
-    /// the meeting before it still holds the left; and any meeting not over
-    /// shows it under the pointer.
+    /// the meeting before it still holds the left. Any other is a click away:
+    /// clicking a row puts it on the left with the big button.
     private var rest: some View {
         ScrollView(showsIndicators: false) {
             let groups = Self.byDay(calendar.agenda)
@@ -346,7 +387,8 @@ struct CalendarPane: View {
     /// Later: as before.
     private func row(_ meeting: CalendarStore.Meeting) -> some View {
         let isOver = meeting.end <= calendar.now
-        let isNext = meeting.id == calendar.next?.id
+        // Lit: the one on the left, whether picked or next.
+        let isNext = meeting.id == focus?.id
         return HStack(spacing: 7) {
             Circle()
                 .fill(Color(meeting.calendarColor))
@@ -374,19 +416,22 @@ struct CalendarPane: View {
             }
         }
         .frame(minHeight: 18)
+        .padding(.horizontal, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill(isNext && isPicked ? Theme.surfaceHover : Color.clear)
+        )
         .contentShape(Rectangle())
-        .onHover { inside in
-            if inside {
-                hoveredRow = meeting.id
-            } else if hoveredRow == meeting.id {
-                hoveredRow = nil
-            }
+        // A click puts the meeting on the left, with its big Join button;
+        // a second click, or one on the meeting already there, goes back.
+        .onTapGesture {
+            guard !isOver else { return }
+            picked = (picked == meeting.id || meeting.id == calendar.next?.id) ? nil : meeting.id
         }
         .opacity(isOver ? 0.4 : 1)
     }
 
     private func showsJoin(_ meeting: CalendarStore.Meeting) -> Bool {
-        if hoveredRow == meeting.id { return true }
         if let next = calendar.next, meeting.overlaps(next) { return true }
         let lead = meeting.start.timeIntervalSince(calendar.now)
         return lead <= Self.joinLead
