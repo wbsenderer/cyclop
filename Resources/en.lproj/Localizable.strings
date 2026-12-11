@@ -314,3 +314,9 @@
 "Italic" = "Italic";
 "Underline" = "Underline";
 "Strikethrough" = "Strikethrough";
+"Outage moved to %@" = "Outage moved to %@";
+"Queue %@ · %@ · was %@" = "Queue %@ · %@ · was %@";
+"Outage at %@ cancelled" = "Outage at %@ cancelled";
+"Queue %@ · was %@" = "Queue %@ · was %@";
+"schedule not updated since %@" = "schedule not updated since %@";
+"schedule not updated" = "schedule not updated";

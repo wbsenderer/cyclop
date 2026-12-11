@@ -313,3 +313,9 @@
 "Italic" = "Курсив";
 "Underline" = "Подчёркнутый";
 "Strikethrough" = "Зачёркнутый";
+"Outage moved to %@" = "Отключение перенесли на %@";
+"Queue %@ · %@ · was %@" = "Очередь %@ · %@ · было %@";
+"Outage at %@ cancelled" = "Отключение в %@ отменили";
+"Queue %@ · was %@" = "Очередь %@ · было %@";
+"schedule not updated since %@" = "график не обновлялся с %@";
+"schedule not updated" = "график не удалось обновить";
