@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Inbox: the last days' mail and what is still unread, newest first, in
-/// two columns. A click opens the message in Mail.
+/// The Inbox: the last days' mail and what is still unread, newest first,
+/// one line each. A click opens the message in Mail.
 struct MailPane: View {
     @ObservedObject var mail: MailStore
     @ObservedObject var privacy: PrivacyMode
@@ -120,11 +120,7 @@ struct MailPane: View {
                 .padding(.top, 6)
         } else {
             ScrollView(showsIndicators: false) {
-                LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
-                    alignment: .leading,
-                    spacing: 4
-                ) {
+                LazyVStack(alignment: .leading, spacing: 1) {
                     ForEach(messages) { message in
                         row(message)
                     }
@@ -133,45 +129,42 @@ struct MailPane: View {
         }
     }
 
+    /// One line per message, like a mail client's list: who, what, when.
     private func row(_ message: MailStore.Message) -> some View {
         Button {
             mail.open(message)
         } label: {
-            HStack(alignment: .top, spacing: 7) {
+            HStack(spacing: 8) {
                 Circle()
                     .fill(message.read ? Color.clear : Color.accentColor)
                     .frame(width: 6, height: 6)
-                    .padding(.top, 5)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        SpoilerText(
-                            text: message.sender,
-                            hidden: hidden,
-                            font: .system(size: 11.5, weight: message.read ? .regular : .semibold),
-                            color: message.read ? Theme.secondary : Color.white,
-                            height: 12,
-                            seed: UInt64(bitPattern: Int64(message.id.hashValue)),
-                            truncation: .tail
-                        )
-                        Spacer(minLength: 4)
-                        Text(verbatim: Self.when(message.received))
-                            .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                            .foregroundStyle(Theme.tertiary)
-                            .fixedSize()
-                    }
-                    SpoilerText(
-                        text: message.subject.isEmpty ? localized("No subject") : message.subject,
-                        hidden: hidden,
-                        font: .system(size: 10.5),
-                        color: message.read ? Theme.tertiary : Theme.secondary,
-                        height: 11,
-                        seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1)),
-                        truncation: .tail
-                    )
-                }
+                SpoilerText(
+                    text: message.sender,
+                    hidden: hidden,
+                    font: .system(size: 11.5, weight: message.read ? .regular : .semibold),
+                    color: message.read ? Theme.secondary : Color.white,
+                    height: 12,
+                    seed: UInt64(bitPattern: Int64(message.id.hashValue)),
+                    truncation: .tail
+                )
+                .frame(width: 150, alignment: .leading)
+                SpoilerText(
+                    text: message.subject.isEmpty ? localized("No subject") : message.subject,
+                    hidden: hidden,
+                    font: .system(size: 11),
+                    color: message.read ? Theme.tertiary : Theme.secondary,
+                    height: 11,
+                    seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1)),
+                    truncation: .tail
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: Self.when(message.received))
+                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                    .foregroundStyle(Theme.tertiary)
+                    .fixedSize()
             }
             .padding(.horizontal, 8)
-            .padding(.vertical, 6)
+            .frame(height: 24)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -241,7 +234,7 @@ private struct MailRowPress: ButtonStyle {
         configuration.label
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0.04))
+                    .fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0))
             )
     }
 }
