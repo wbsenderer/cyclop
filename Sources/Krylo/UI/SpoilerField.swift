@@ -117,6 +117,9 @@ struct SpoilerText: View {
     /// the text itself: identical strings would then draw identical dust, and
     /// "these two rows hold the same thing" is worth hiding too.
     var seed: UInt64 = 0x9E3779B97F4A7C15
+    /// Middle suits clipboard entries, whose ends both matter; a sentence
+    /// such as a mail subject reads better cut at its end.
+    var truncation: Text.TruncationMode = .middle
 
     var body: some View {
         if hidden {
@@ -135,7 +138,7 @@ struct SpoilerText: View {
                 .font(font)
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(truncation)
         }
     }
 }

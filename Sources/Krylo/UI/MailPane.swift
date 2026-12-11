@@ -150,7 +150,8 @@ struct MailPane: View {
                             font: .system(size: 11.5, weight: message.read ? .regular : .semibold),
                             color: message.read ? Theme.secondary : Color.white,
                             height: 12,
-                            seed: UInt64(bitPattern: Int64(message.id.hashValue))
+                            seed: UInt64(bitPattern: Int64(message.id.hashValue)),
+                            truncation: .tail
                         )
                         Spacer(minLength: 4)
                         Text(verbatim: Self.when(message.received))
@@ -164,7 +165,8 @@ struct MailPane: View {
                         font: .system(size: 10.5),
                         color: message.read ? Theme.tertiary : Theme.secondary,
                         height: 11,
-                        seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1))
+                        seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1)),
+                        truncation: .tail
                     )
                 }
             }
