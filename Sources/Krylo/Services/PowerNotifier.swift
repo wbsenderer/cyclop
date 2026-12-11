@@ -15,7 +15,9 @@ import Foundation
 /// been due in the past:
 /// - a cut starting sooner than the warning time that was never warned about;
 /// - a cut already under way that was not in the schedule a refresh ago;
-/// - a cut under way whose end moved later.
+/// - a cut under way whose end moved later;
+/// - a cut already warned about that moved to other hours or was dropped —
+///   and the warning with the old hours is taken out of Notification Center.
 @MainActor
 enum PowerNotifier {
     private static let prefix = "krylo.power."
@@ -106,6 +108,47 @@ enum PowerNotifier {
             }
         }
 
+        // A cut already warned about that the schedule no longer has: moved or
+        // dropped. The warning in Notification Center would go on saying the
+        // old hours, so it is taken back and the change is said instead.
+        var stale: [String] = []
+        if enabled, comparable {
+            let current = Set(runs.map { "\(queue)|\(Int($0.start.timeIntervalSince1970))" })
+            for (key, oldEnd) in known where key.hasPrefix("\(queue)|") && !current.contains(key) {
+                guard warned.contains(key),
+                      let startValue = key.split(separator: "|").last.flatMap({ Double($0) }) else { continue }
+                let old = PowerStore.Outage(
+                    start: Date(timeIntervalSince1970: startValue),
+                    end: Date(timeIntervalSince1970: oldEnd)
+                )
+                // Only one whose warning has actually gone out, and not over.
+                guard old.start.addingTimeInterval(-TimeInterval(minutes * 60)) <= now, old.end > now else { continue }
+                stale.append(prefix + key)
+                let was = PowerStore.span(old)
+                // What took its place: the nearest cut within a few hours.
+                let replacement = runs
+                    .filter { $0.end > now && abs($0.start.timeIntervalSince(old.start)) < 6 * 3600 }
+                    .min { abs($0.start.timeIntervalSince(old.start)) < abs($1.start.timeIntervalSince(old.start)) }
+                if let moved = replacement {
+                    // Started already: the branches above have said so.
+                    guard moved.start > now else { continue }
+                    urgent.append(request(
+                        id: "\(key)|moved",
+                        title: localized("Outage moved to %@", PowerStore.clock.string(from: moved.start)),
+                        body: localized("Queue %@ · %@ · was %@", queue, PowerStore.span(moved), was),
+                        after: nil
+                    ))
+                } else {
+                    urgent.append(request(
+                        id: "\(key)|cancelled",
+                        title: localized("Outage at %@ cancelled", PowerStore.clock.string(from: old.start)),
+                        body: localized("Queue %@ · was %@", queue, was),
+                        after: nil
+                    ))
+                }
+            }
+        }
+
         // Remember this schedule for the next comparison, and forget warnings
         // about cuts long over.
         var seen: [String: Double] = known.filter { !$0.key.hasPrefix("\(queue)|") }
@@ -123,6 +166,7 @@ enum PowerNotifier {
 
         // Fixed before the task: it must not capture the arrays being built.
         let pending = urgent + requests
+        let outdated = stale
         Task {
             let center = UNUserNotificationCenter.current()
             center.delegate = delegate
@@ -130,6 +174,9 @@ enum PowerNotifier {
                 .map(\.identifier)
                 .filter { $0.hasPrefix(prefix) }
             center.removePendingNotificationRequests(withIdentifiers: ours)
+            if !outdated.isEmpty {
+                center.removeDeliveredNotifications(withIdentifiers: outdated)
+            }
             guard !pending.isEmpty else { return }
             // Asked once; macOS remembers the answer, and a no means nothing
             // is scheduled — the notch still warns.
