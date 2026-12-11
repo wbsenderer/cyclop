@@ -7,6 +7,7 @@ struct MailPane: View {
     @ObservedObject var privacy: PrivacyMode
 
     private var hidden: Bool { privacy.hides(.mail, "mail") }
+    @State private var showingAccounts = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -43,8 +44,12 @@ struct MailPane: View {
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.tertiary)
             default:
-                toolbar
-                list
+                if showingAccounts {
+                    accountSettings
+                } else {
+                    toolbar
+                    list
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -55,11 +60,11 @@ struct MailPane: View {
 
     private var toolbar: some View {
         HStack(spacing: 6) {
-            if mail.accounts.count > 1 {
+            if mail.visibleAccounts.count > 1 {
                 chip(localized("All Accounts"), selected: mail.accountFilter == nil) {
                     mail.accountFilter = nil
                 }
-                ForEach(mail.accounts) { account in
+                ForEach(mail.visibleAccounts) { account in
                     chip(account.shortTitle, selected: mail.accountFilter == account.id, help: account.id) {
                         mail.accountFilter = account.id
                     }
@@ -90,6 +95,78 @@ struct MailPane: View {
             }
             .buttonStyle(.plain)
             .help(localized("Refresh"))
+            Button {
+                showingAccounts = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(mail.hiddenAccounts.isEmpty ? Theme.tertiary : Theme.secondary)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(localized("Accounts"))
+        }
+    }
+
+    // MARK: - Accounts
+
+    /// Under the gear: a switch per account. Off keeps it out of the list,
+    /// the chips and the count; Mail itself is not touched.
+    private var accountSettings: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(localized("Accounts"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                Spacer()
+                Button {
+                    showingAccounts = false
+                } label: {
+                    Text(localized("Done"))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 12)
+                        .frame(height: 22)
+                        .background(Capsule().fill(Color.white.opacity(0.92)))
+                }
+                .buttonStyle(.plain)
+            }
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(mail.accounts) { account in
+                        HStack(spacing: 8) {
+                            Image(systemName: "envelope")
+                                .font(.system(size: 11))
+                                .foregroundStyle(Theme.tertiary)
+                                .frame(width: 16)
+                            Text(verbatim: account.id)
+                                .font(.system(size: 12))
+                                .foregroundStyle(mail.isShown(account.id) ? Color.white : Theme.tertiary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            Spacer(minLength: 8)
+                            if account.unread > 0 {
+                                Text(localized("%d unread", account.unread))
+                                    .font(.system(size: 10, weight: .medium).monospacedDigit())
+                                    .foregroundStyle(Theme.tertiary)
+                            }
+                            Toggle("", isOn: Binding(
+                                get: { mail.isShown(account.id) },
+                                set: { mail.setShown(account.id, $0) }
+                            ))
+                            .toggleStyle(NotchToggleStyle())
+                            .labelsHidden()
+                        }
+                        .padding(.horizontal, 8)
+                        .frame(height: 28)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.surface))
+                    }
+                }
+            }
+            Text(localized("Switched-off accounts stay in Mail, Krylo just doesn't show them."))
+                .font(.system(size: 9.5))
+                .foregroundStyle(Theme.tertiary)
         }
     }
 
@@ -114,7 +191,9 @@ struct MailPane: View {
     private var list: some View {
         let messages = mail.visible
         if messages.isEmpty {
-            Text(mail.unreadOnly ? localized("No unread mail") : localized("No mail in the last days"))
+            Text(mail.visibleAccounts.isEmpty
+                 ? localized("All accounts are switched off — the gear brings them back")
+                 : (mail.unreadOnly ? localized("No unread mail") : localized("No mail in the last days")))
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.tertiary)
                 .padding(.top, 6)
