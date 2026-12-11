@@ -27,6 +27,13 @@ struct CalendarPane: View {
     /// Spins the refresh arrow once per press, so the press visibly landed
     /// even when nothing on screen changes.
     @State private var refreshTurns = 0.0
+    /// The agenda row under the pointer: it shows its Join button.
+    @State private var hoveredRow: String?
+
+    /// How early a meeting's own Join button shows in the list without
+    /// hovering: people join a few minutes ahead, and while the meeting
+    /// before it is still on, the big button on the left belongs to that one.
+    private static let joinLead: TimeInterval = 15 * 60
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -303,6 +310,9 @@ struct CalendarPane: View {
     /// that overlaps `next` in time gets its own Join button — otherwise the
     /// only way in is switching to Calendar, and the whole point of an
     /// overlap is that two meetings are joinable right now, not just one.
+    /// So does one starting within a quarter of an hour, to join early while
+    /// the meeting before it still holds the left; and any meeting not over
+    /// shows it under the pointer.
     private var rest: some View {
         ScrollView(showsIndicators: false) {
             let groups = Self.byDay(calendar.agenda)
@@ -358,12 +368,28 @@ struct CalendarPane: View {
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(Color.green.opacity(0.9))
             }
-            if !isOver, !isNext, meeting.link != nil, let next = calendar.next, meeting.overlaps(next) {
+            if !isOver, !isNext, meeting.link != nil, showsJoin(meeting) {
                 Spacer(minLength: 4)
                 joinButton(for: meeting)
             }
         }
+        .frame(minHeight: 18)
+        .contentShape(Rectangle())
+        .onHover { inside in
+            if inside {
+                hoveredRow = meeting.id
+            } else if hoveredRow == meeting.id {
+                hoveredRow = nil
+            }
+        }
         .opacity(isOver ? 0.4 : 1)
+    }
+
+    private func showsJoin(_ meeting: CalendarStore.Meeting) -> Bool {
+        if hoveredRow == meeting.id { return true }
+        if let next = calendar.next, meeting.overlaps(next) { return true }
+        let lead = meeting.start.timeIntervalSince(calendar.now)
+        return lead <= Self.joinLead
     }
 
     private struct DayGroup: Identifiable {
