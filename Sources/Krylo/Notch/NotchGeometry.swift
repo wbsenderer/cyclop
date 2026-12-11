@@ -101,6 +101,28 @@ struct NotchGeometry {
         }
     }
 
+    /// Where the notch stands — see `ConfigStore.displayMode`.
+    enum DisplayMode: String, CaseIterable {
+        case all, builtin, external
+
+        var title: String {
+            switch self {
+            case .all: localized("All Displays")
+            case .builtin: localized("Mac Screen")
+            case .external: localized("Monitor")
+            }
+        }
+    }
+
+    @MainActor
+    static var displayMode: DisplayMode {
+        get { DisplayMode(rawValue: ConfigStore.shared.displayMode) ?? .all }
+        set {
+            ConfigStore.shared.displayMode = newValue.rawValue
+            NotificationCenter.default.post(name: settingsChanged, object: nil)
+        }
+    }
+
     /// Persisted in `config.json` as `fullSizeDrawnNotch`. Off by default —
     /// see `collapsedDepth`.
     @MainActor
@@ -124,11 +146,26 @@ struct NotchGeometry {
         // place, with a second pointer timer behind it.
         let screens = NSScreen.screens.filter { !$0.isMirroring }
         let fullSize = drawsFullSizeNotch
-        guard showsOnAllDisplays else {
-            let primary = screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? screens.first
-            return primary.map { [current(on: $0, drawsFullSize: fullSize)] } ?? []
+        let builtIn: (NSScreen) -> Bool = { screen in
+            if screen.safeAreaInsets.top > 0 { return true }
+            guard let id = screen.displayID else { return false }
+            return CGDisplayIsBuiltin(id) != 0
         }
-        return screens.map { current(on: $0, drawsFullSize: fullSize) }
+        let chosen: [NSScreen]
+        switch displayMode {
+        case .all:
+            chosen = screens
+        case .builtin:
+            // Lid closed, or a desktop Mac: no screen of its own, so the main
+            // one — the notch must never vanish altogether.
+            let own = screens.filter(builtIn)
+            chosen = own.isEmpty ? [NSScreen.main ?? screens.first].compactMap { $0 } : own
+        case .external:
+            // No monitor plugged in: back on the Mac's screen until there is.
+            let monitors = screens.filter { !builtIn($0) }
+            chosen = monitors.isEmpty ? screens : monitors
+        }
+        return chosen.map { current(on: $0, drawsFullSize: fullSize) }
     }
 
     static func current(on screen: NSScreen, drawsFullSize: Bool) -> NotchGeometry {
