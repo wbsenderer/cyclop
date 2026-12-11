@@ -262,6 +262,7 @@ final class CalendarStore: ObservableObject {
                 )
             }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+        accounts = Self.ordered(accounts)
         if let accountFilter, !accounts.contains(where: { $0.id == accountFilter }) {
             self.accountFilter = nil
         }
@@ -326,6 +327,37 @@ final class CalendarStore: ObservableObject {
     func setCalendarShown(_ shown: Bool, identifier: String) {
         CalendarVisibility.setShown(shown, for: identifier)
         reload()
+    }
+
+    // MARK: - Account order
+
+    private static let orderKey = "calendar.accountOrder"
+
+    /// The order dragged in the panel, by source identifier. Accounts it does
+    /// not mention — one added since — follow, alphabetically as before.
+    private static func ordered(_ accounts: [Account]) -> [Account] {
+        let order = UserDefaults.standard.stringArray(forKey: orderKey) ?? []
+        guard !order.isEmpty else { return accounts }
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        return accounts.enumerated().sorted { a, b in
+            switch (rank[a.element.id], rank[b.element.id]) {
+            case let (x?, y?): return x < y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return a.offset < b.offset
+            }
+        }.map(\.element)
+    }
+
+    /// Puts an account before `anchor`, or last; the chips follow.
+    func moveAccount(_ id: String, before anchor: String?) {
+        guard id != anchor, let moving = accounts.first(where: { $0.id == id }) else { return }
+        var list = accounts.filter { $0.id != id }
+        let index = anchor.flatMap { a in list.firstIndex { $0.id == a } } ?? list.count
+        list.insert(moving, at: index)
+        guard list != accounts else { return }
+        accounts = list
+        UserDefaults.standard.set(list.map(\.id), forKey: Self.orderKey)
     }
 
     // MARK: - Account names
