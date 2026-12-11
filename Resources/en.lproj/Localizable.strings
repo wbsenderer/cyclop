@@ -296,3 +296,21 @@
 "All Displays" = "All";
 "Switched-off accounts stay in Mail, Krylo just doesn't show them." = "Switched-off accounts stay in Mail, Krylo just doesn't show them.";
 "All accounts are switched off — the gear brings them back" = "All accounts are switched off — the gear brings them back";
+
+/* Notes */
+"Title" = "Title";
+"Heading" = "Heading";
+"Body" = "Body";
+"Monospaced" = "Monospaced";
+"Idea" = "Idea";
+"In Progress" = "In Progress";
+"Important" = "Important";
+"Format" = "Format";
+"Checklist" = "Checklist";
+"List" = "List";
+"Colour" = "Colour";
+"Status" = "Status";
+"Bold" = "Bold";
+"Italic" = "Italic";
+"Underline" = "Underline";
+"Strikethrough" = "Strikethrough";

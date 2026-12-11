@@ -291,3 +291,21 @@
 "All Displays" = "Усіх";
 "Switched-off accounts stay in Mail, Krylo just doesn't show them." = "Вимкнені акаунти лишаються в «Пошті», Krylo їх просто не показує.";
 "All accounts are switched off — the gear brings them back" = "Усі акаунти вимкнені — увімкнути можна в шестерні";
+
+/* Notes */
+"Title" = "Заголовок";
+"Heading" = "Підзаголовок";
+"Body" = "Текст";
+"Monospaced" = "Моно";
+"Idea" = "Ідея";
+"In Progress" = "У роботі";
+"Important" = "Важливо";
+"Format" = "Формат";
+"Checklist" = "Чек-лист";
+"List" = "Список";
+"Colour" = "Колір";
+"Status" = "Статус";
+"Bold" = "Жирний";
+"Italic" = "Курсив";
+"Underline" = "Підкреслений";
+"Strikethrough" = "Закреслений";

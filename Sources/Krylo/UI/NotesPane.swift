@@ -7,7 +7,16 @@ struct NotesPane: View {
     /// Whether the panel holds the keyboard, so the editor can follow it.
     @Binding var wantsKeyboard: Bool
 
-    @FocusState private var focused: Bool
+    /// Bumped to put the caret in the editor (an AppKit view: no FocusState).
+    @State private var focusToken = 0
+    @StateObject private var editorControl = NoteEditorController()
+    /// What the row above the text shows: the tools, or one of the pickers
+    /// it opens in place. Pickers live inside the panel rather than in a menu:
+    /// a menu reaching past the panel's edge took the pointer outside, and
+    /// the panel folded up under it.
+    @State private var bar: Bar = .tools
+
+    private enum Bar { case tools, format, status, color }
 
     /// Per note, like the rows in the other tabs. A curtain over the whole tab
     /// would also cover the only thing here that is not the text — which note
@@ -40,7 +49,8 @@ struct NotesPane: View {
                 notes.selected = notes.notes.first?.id
             }
         }
-        .onChange(of: wantsKeyboard) { _, wants in focused = wants }
+        .onChange(of: wantsKeyboard) { _, wants in if wants { focusToken += 1 } }
+        .onChange(of: notes.selected) { _, _ in bar = .tools }
     }
 
     /// What lies over the editor while the chosen note is covered. The editor
@@ -80,7 +90,7 @@ struct NotesPane: View {
                 // asking them to uncover their own blank page before typing
                 // into it would be a riddle, not a precaution.
                 if let id = notes.selected { privacy.reveal("note.\(id)") }
-                focused = true
+                focusToken += 1
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "plus")
@@ -102,7 +112,7 @@ struct NotesPane: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 3) {
-                    ForEach(notes.notes) { note in
+                    ForEach(notes.ordered) { note in
                         NoteRow(
                             note: note,
                             isSelected: notes.selected == note.id,
@@ -111,7 +121,7 @@ struct NotesPane: View {
                             toggleReveal: { privacy.toggle("note.\(note.id)") },
                             select: {
                                 notes.selected = note.id
-                                focused = true
+                                focusToken += 1
                             },
                             delete: {
                                 notes.remove(note.id)
@@ -130,95 +140,58 @@ struct NotesPane: View {
 
     // MARK: - Editor
 
-    private var currentText: String {
-        guard let id = notes.selected else { return "" }
-        return notes.notes.first(where: { $0.id == id })?.text ?? ""
+    private var current: Note? {
+        guard let id = notes.selected else { return nil }
+        return notes.notes.first { $0.id == id }
     }
 
-    private var editorBinding: Binding<String> {
-        Binding(
-            get: { currentText },
-            set: { text in
-                guard let id = notes.selected else { return }
-                notes.update(id, text: text)
-            }
-        )
-    }
+    private var currentText: String { current?.text ?? "" }
 
     private var editor: some View {
-        ZStack(alignment: .topLeading) {
-            TextEditor(text: editorBinding)
-                .textEditorStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .scrollIndicators(.hidden)
-                .font(.system(size: 12.5))
-                .foregroundStyle(.white)
-                .tint(Theme.secondary)
-                .focused($focused)
-                // The editor insets its text by a few points of its own; pull
-                // that back so the first character lines up with the padding.
-                .padding(.leading, -5)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        VStack(alignment: .leading, spacing: 6) {
+            toolbar
+                .opacity(selectedHidden ? 0.35 : 1)
+                .disabled(selectedHidden)
+            ZStack(alignment: .topLeading) {
                 // One editor for all notes, deliberately NOT remounted per
-                // note. A remount (`.id(selected)`) tears the focused view
-                // down, and SwiftUI's cleanup for "the focused view
-                // disappeared" clears the FocusState at a moment of its own
-                // choosing — racing, and regularly beating, every way of
-                // re-requesting focus: a plain set, a deferred set, even
-                // `defaultFocus`. All three were tried; the new note kept
-                // arriving without a caret. With one long-lived editor the
-                // text swaps inside a view that never dies, so there is no
-                // cleanup and nothing to race. AppKit clamps the caret to the
-                // new text's length — for a fresh note that is position zero,
-                // exactly where it belongs.
-                //
-                // A shared undo stack looked like the price of this, but
-                // measurement says otherwise: ⌘Z undoes typing fine within a
-                // note, and after switching notes the old actions are simply
-                // inert — deleted text does not resurface in the neighbour,
-                // in either note, on any press. The programmatic text swap
-                // leaves the stale actions unable to apply. Verified by
-                // driving the real app: type, delete, switch, ⌘Z twice,
-                // read the store after each step.
-                //
-                // Asked in onAppear because on arrival at the tab the request
-                // must come from a view that exists (see SnippetsPane).
-                .onAppear {
-                    DispatchQueue.main.async { focused = wantsKeyboard }
-                }
-                .onKeyPress(.escape) {
+                // note: a focused view torn down hands SwiftUI's focus cleanup
+                // a moment to fire after the next request, and new notes
+                // arrived without a caret. The note's text is swapped inside a
+                // view that never dies (see `RichNoteEditor.Coordinator.load`).
+                RichNoteEditor(
+                    noteID: notes.selected,
+                    rtf: current?.rtf,
+                    plain: currentText,
+                    editable: !selectedHidden,
+                    focusToken: focusToken,
+                    controller: editorControl,
+                    onChange: { rtf, text in
+                        guard let id = notes.selected else { return }
+                        notes.update(id, text: text, rtf: rtf)
+                    },
                     // Esc hands the keyboard back, and only that. It never
                     // clears: this pane holds the one kind of text that cannot
                     // be re-derived from anywhere.
-                    wantsKeyboard = false
-                    return .handled
+                    onEscape: { wantsKeyboard = false }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .onAppear {
+                    if wantsKeyboard { focusToken += 1 }
                 }
 
-            if currentText.isEmpty {
-                Text("Jot something down…")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Theme.tertiary)
-                    .allowsHitTesting(false)
+                if currentText.isEmpty {
+                    Text("Jot something down…")
+                        .font(.system(size: 12.5))
+                        .foregroundStyle(Theme.tertiary)
+                        .padding(.top, 2)
+                        .allowsHitTesting(false)
+                }
             }
-        }
-        // Covered, the editor is faded out and switched off rather than taken
-        // out of the view tree. Removing it is what the long note above warns
-        // against: the editor is deliberately mounted once for the whole pane,
-        // and tearing down a focused text view hands SwiftUI's focus cleanup a
-        // chance to fire after the next request. Alpha zero draws no glyphs —
-        // there is nothing composited to recover — and `disabled` makes sure a
-        // keystroke cannot land in something nobody can read.
-        .opacity(selectedHidden ? 0 : 1)
-        .disabled(selectedHidden)
-        .overlay {
-            if selectedHidden { editorCover }
-        }
-        // Above the curtain on purpose: a covered note still copies, the same
-        // way a covered row in the other tabs does. Using what is hidden must
-        // not require showing it first.
-        .overlay(alignment: .topTrailing) {
-            if !currentText.isEmpty {
-                CopyNoteButton(text: currentText)
+            // Covered, the editor is faded out and made read-only rather than
+            // taken out of the view tree — see the note above.
+            .opacity(selectedHidden ? 0 : 1)
+            .overlay {
+                if selectedHidden { editorCover }
             }
         }
         .padding(10)
@@ -226,6 +199,164 @@ struct NotesPane: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Theme.surface)
         )
+    }
+
+    // MARK: - Toolbar
+
+    @ViewBuilder
+    private var toolbar: some View {
+        HStack(spacing: 4) {
+            switch bar {
+            case .tools: tools
+            case .format: formatBar
+            case .status: statusBar
+            case .color: colorBar
+            }
+        }
+        .frame(height: 22)
+        .animation(Theme.contentAnimation, value: bar)
+    }
+
+    private var tools: some View {
+        Group {
+            tool("textformat", help: localized("Format")) { bar = .format }
+            tool("checklist", help: localized("Checklist")) { editorControl.toggleChecklist() }
+            tool("list.bullet", help: localized("List")) { editorControl.cycleList() }
+            Spacer(minLength: 4)
+            if let note = current {
+                statusButton(note)
+                Button { bar = .color } label: {
+                    Circle()
+                        .fill(note.color.flatMap(NoteColor.init(rawValue:))?.value ?? Color.clear)
+                        .overlay(Circle().strokeBorder(Color.white.opacity(0.45), lineWidth: 1.2))
+                        .frame(width: 14, height: 14)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(localized("Colour"))
+                tool(note.isPinned ? "pin.fill" : "pin", help: note.isPinned ? localized("Unpin") : localized("Pin"),
+                     tint: note.isPinned ? Color.orange : nil) {
+                    notes.togglePin(note.id)
+                }
+                if !note.text.isEmpty {
+                    CopyNoteButton(text: note.text, rtf: note.rtf)
+                }
+            }
+        }
+    }
+
+    private func statusButton(_ note: Note) -> some View {
+        let status = note.status.flatMap(NoteStatus.init(rawValue:))
+        return Button { bar = .status } label: {
+            Text(status?.title ?? localized("Status"))
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(status?.tint ?? Theme.secondary)
+                .padding(.horizontal, 7)
+                .frame(height: 18)
+                .background(Capsule().fill((status?.tint ?? Color.white).opacity(0.14)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var formatBar: some View {
+        Group {
+            ForEach(NoteParagraphStyle.allCases, id: \.self) { style in
+                chip(style.title) { editorControl.apply(style) }
+            }
+            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1, height: 14)
+            tool("bold", help: localized("Bold")) { editorControl.toggle(.bold) }
+            tool("italic", help: localized("Italic")) { editorControl.toggle(.italic) }
+            tool("underline", help: localized("Underline")) { editorControl.toggle(.underline) }
+            tool("strikethrough", help: localized("Strikethrough")) { editorControl.toggle(.strikethrough) }
+            Spacer(minLength: 2)
+            tool("xmark", help: localized("Close")) { bar = .tools }
+        }
+    }
+
+    private var statusBar: some View {
+        Group {
+            if let note = current {
+                chip(localized("None"), selected: note.status == nil) {
+                    notes.setStatus(note.id, nil)
+                    bar = .tools
+                }
+                ForEach(NoteStatus.allCases, id: \.self) { status in
+                    chip(status.title, tint: status.tint, selected: note.status == status.rawValue) {
+                        notes.setStatus(note.id, status)
+                        bar = .tools
+                    }
+                }
+            }
+            Spacer(minLength: 2)
+            tool("xmark", help: localized("Close")) { bar = .tools }
+        }
+    }
+
+    private var colorBar: some View {
+        Group {
+            if let note = current {
+                Button {
+                    notes.setColor(note.id, nil)
+                    bar = .tools
+                } label: {
+                    Circle()
+                        .strokeBorder(Color.white.opacity(0.45), lineWidth: 1.2)
+                        .overlay(Rectangle().fill(Color.white.opacity(0.45)).frame(width: 1.2).rotationEffect(.degrees(45)))
+                        .frame(width: 15, height: 15)
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(localized("None"))
+                ForEach(NoteColor.allCases, id: \.self) { color in
+                    Button {
+                        notes.setColor(note.id, color)
+                        bar = .tools
+                    } label: {
+                        Circle()
+                            .fill(color.value)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: note.color == color.rawValue ? 2 : 0))
+                            .frame(width: 15, height: 15)
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Spacer(minLength: 2)
+            tool("xmark", help: localized("Close")) { bar = .tools }
+        }
+    }
+
+    private func tool(_ symbol: String, help: String, tint: Color? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(tint ?? Theme.secondary)
+                .frame(width: 24, height: 22)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.white.opacity(0.0001)))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.default)
+        .help(help)
+    }
+
+    private func chip(_ title: String, tint: Color? = nil, selected: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .lineLimit(1)
+                .foregroundStyle(tint ?? (selected ? Color.white : Theme.secondary))
+                .padding(.horizontal, 7)
+                .frame(height: 20)
+                .background(Capsule().fill(selected ? Theme.surfaceHover : Color.white.opacity(0.06)))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.default)
     }
 }
 
@@ -252,8 +383,14 @@ private struct NoteRow: View {
         return f
     }()
 
+    private var color: Color? { note.color.flatMap(NoteColor.init(rawValue:))?.value }
+    private var status: NoteStatus? { note.status.flatMap(NoteStatus.init(rawValue:)) }
+
     var body: some View {
         HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 1.5)
+                .fill(color ?? Color.clear)
+                .frame(width: 3, height: 14)
             if hidden {
                 Text(Self.clock.string(from: note.edited))
                     .font(.system(size: 10, weight: .medium).monospacedDigit())
@@ -273,11 +410,33 @@ private struct NoteRow: View {
             } else {
                 Text(preview)
                     .font(.system(size: 11, weight: isSelected ? .medium : .regular))
-                    .foregroundStyle(isSelected ? .white : Theme.secondary)
+                    .strikethrough(note.isDone, color: Theme.tertiary)
+                    .foregroundStyle(note.isDone ? Theme.tertiary : (isSelected ? .white : Theme.secondary))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
             Spacer(minLength: 4)
+            if !hovering {
+                if note.isPinned {
+                    Image(systemName: "pin.fill")
+                        .font(.system(size: 8))
+                        .foregroundStyle(Color.orange.opacity(0.85))
+                }
+                if let progress = note.checklist {
+                    Text(verbatim: "\(progress.done)/\(progress.total)")
+                        .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                        .foregroundStyle(progress.done == progress.total ? NoteStatus.done.tint : Theme.tertiary)
+                } else if let status, status != .done {
+                    Circle()
+                        .fill(status.tint)
+                        .frame(width: 6, height: 6)
+                        .help(status.title)
+                } else if note.isDone {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 8.5, weight: .bold))
+                        .foregroundStyle(NoteStatus.done.tint)
+                }
+            }
             if hovering, showsEye {
                 RevealEye(hidden: hidden, action: toggleReveal)
             }
@@ -307,20 +466,27 @@ private struct NoteRow: View {
     /// The first line stands in for a title — notes here are too short-lived
     /// to deserve naming as a separate step.
     private var preview: String {
-        let line = note.text
+        var line = note.text
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .components(separatedBy: .newlines).first ?? ""
+        // A first line that is a list item reads better without its mark.
+        let mark = NoteFormat.prefix(of: line)
+        if mark != .none { line = String(line.dropFirst(mark.length)) }
         return line.isEmpty ? localized("Empty note") : line
     }
 }
 
+/// Copies the note both ways: formatted for apps that take it, plain for the
+/// rest.
 private struct CopyNoteButton: View {
     let text: String
+    let rtf: Data?
 
     var body: some View {
         CopyButton {
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
+            if let rtf { pasteboard.setData(rtf, forType: .rtf) }
             pasteboard.setString(text, forType: .string)
         }
     }
