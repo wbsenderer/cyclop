@@ -54,6 +54,11 @@ final class MailStore: ObservableObject {
     @Published var unreadOnly: Bool = UserDefaults.standard.bool(forKey: "mail.unreadOnly") {
         didSet { UserDefaults.standard.set(unreadOnly, forKey: "mail.unreadOnly") }
     }
+    /// Accounts switched off under the gear: kept out of the list, the chips
+    /// and the unread count, so a mailbox one is not on duty for stops
+    /// drawing the eye. Mail itself is untouched.
+    @Published private(set) var hiddenAccounts: Set<String> =
+        Set(UserDefaults.standard.stringArray(forKey: "mail.hiddenAccounts") ?? [])
 
     private static let bundleID = "com.apple.mail"
     private static let refreshEvery: Duration = .seconds(120)
@@ -95,12 +100,21 @@ final class MailStore: ObservableObject {
 
     // MARK: - Reading
 
-    var visibleAccounts: [Account] { accounts }
+    var visibleAccounts: [Account] { accounts.filter { !hiddenAccounts.contains($0.id) } }
+
+    func isShown(_ id: String) -> Bool { !hiddenAccounts.contains(id) }
+
+    func setShown(_ id: String, _ shown: Bool) {
+        if shown { hiddenAccounts.remove(id) } else { hiddenAccounts.insert(id) }
+        UserDefaults.standard.set(Array(hiddenAccounts).sorted(), forKey: "mail.hiddenAccounts")
+        if !shown, accountFilter == id { accountFilter = nil }
+    }
 
     /// What the list shows: newest first, for the chosen account, all of the
     /// last days or the unread only.
     var visible: [Message] {
         messages
+            .filter { !hiddenAccounts.contains($0.account) }
             .filter { accountFilter == nil || $0.account == accountFilter }
             .filter { !unreadOnly || !$0.read }
             .sorted { $0.received > $1.received }
@@ -109,7 +123,7 @@ final class MailStore: ObservableObject {
     }
 
     var unreadCount: Int {
-        accounts
+        visibleAccounts
             .filter { accountFilter == nil || $0.id == accountFilter }
             .reduce(0) { $0 + $1.unread }
     }

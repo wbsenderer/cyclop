@@ -289,3 +289,5 @@
 "Mac Screen" = "MacBook";
 "Monitor" = "Моніторі";
 "All Displays" = "Усіх";
+"Switched-off accounts stay in Mail, Krylo just doesn't show them." = "Вимкнені акаунти лишаються в «Пошті», Krylo їх просто не показує.";
+"All accounts are switched off — the gear brings them back" = "Усі акаунти вимкнені — увімкнути можна в шестерні";
