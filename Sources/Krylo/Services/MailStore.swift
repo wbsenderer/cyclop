@@ -8,8 +8,10 @@ import Combine
 /// Krylo may talk to Mail. What comes back — sender, subject, time, read or
 /// not — stays in memory, like the clipboard history.
 ///
-/// Mail has to be running to answer. If it is not, it is started hidden and
-/// without taking the focus, then asked a moment later.
+/// Mail has to be running to answer. Only opening the tab starts it (hidden,
+/// without taking the focus): the background refresh asks only a Mail that
+/// is already running. Started every two minutes behind the user's back, it
+/// kept popping up in the Dock after every quit.
 @MainActor
 final class MailStore: ObservableObject {
     struct Account: Identifiable, Equatable {
@@ -74,7 +76,7 @@ final class MailStore: ObservableObject {
         guard poll == nil else { return }
         poll = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.refresh()
+                await self?.refresh(launching: false)
                 try? await Task.sleep(for: Self.refreshEvery)
             }
         }
@@ -94,8 +96,9 @@ final class MailStore: ObservableObject {
         refreshNow()
     }
 
+    /// From the tab itself: the one place Mail may be started for.
     func refreshNow() {
-        Task { await refresh() }
+        Task { await refresh(launching: true) }
     }
 
     // MARK: - Reading
@@ -152,13 +155,16 @@ final class MailStore: ObservableObject {
 
     // MARK: - Fetch
 
-    private func refresh() async {
+    private func refresh(launching: Bool) async {
         guard !running else { return }
+        let mailRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty
+        // Quit by the user: leave it quit, keep what was read last.
+        if !mailRunning && !launching { return }
         running = true
         defer { running = false }
         if status != .ready { status = .loading }
 
-        if NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).isEmpty {
+        if !mailRunning {
             launchHidden()
             // Mail answers scripts only once it has opened its accounts.
             try? await Task.sleep(for: .seconds(4))
