@@ -32,6 +32,10 @@ struct CalendarPane: View {
     /// A click rather than hovering — a pointer passing over the list on its
     /// way somewhere must not change anything.
     @State private var picked: String?
+    /// The account row a dragged account would land above, or "end".
+    @State private var accountDropTarget: String?
+    /// The account whose name is being typed; the others show as text.
+    @State private var editingAccount: String?
 
     /// How early a meeting's camera shows up in the list.
     private static let joinLead: TimeInterval = 5 * 60
@@ -160,7 +164,9 @@ struct CalendarPane: View {
 
     // MARK: - Accounts
 
-    /// A field per account: whatever is typed replaces the name on its chip.
+    /// A name per account: click it to type a new one, which replaces the
+    /// name on its chip. Drag a row up or down; the chips above the agenda
+    /// follow that order.
     private var accountNames: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(localized("Accounts").uppercased())
@@ -169,45 +175,126 @@ struct CalendarPane: View {
                 .foregroundStyle(Theme.tertiary)
             ForEach(calendar.accounts) { account in
                 HStack(spacing: 8) {
-                    Image(systemName: "person.crop.circle")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Theme.tertiary)
-                    TextField(
-                        account.systemTitle,
-                        text: Binding(
-                            get: { aliasDrafts[account.id] ?? calendar.alias(for: account.id) },
-                            set: { aliasDrafts[account.id] = $0 }
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Theme.secondary)
+                        .frame(width: 18, height: 24)
+                    if editingAccount == account.id {
+                        TextField(
+                            account.systemTitle,
+                            text: Binding(
+                                get: { aliasDrafts[account.id] ?? calendar.alias(for: account.id) },
+                                set: { aliasDrafts[account.id] = $0 }
+                            )
                         )
-                    )
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white)
-                    .focused($focusedAccount, equals: account.id)
-                    .onSubmit { commitAlias(account.id) }
-                    .padding(.horizontal, 8)
-                    .frame(height: 24)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(Theme.surface)
-                    )
-                    .onTapGesture {
-                        wantsKeyboard = true
-                        focusedAccount = account.id
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white)
+                        .focused($focusedAccount, equals: account.id)
+                        .onSubmit {
+                            commitAlias(account.id)
+                            editingAccount = nil
+                        }
+                        .padding(.horizontal, 8)
+                        .frame(height: 24)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(Theme.surfaceHover)
+                        )
+                    } else {
+                        // A name, not a field, until clicked: an editable
+                        // field takes any text dropped on it, and the account
+                        // being dragged is carried as text — it would land in
+                        // the field as its identifier instead of moving.
+                        let alias = calendar.alias(for: account.id)
+                        Text(verbatim: alias.isEmpty ? account.systemTitle : alias)
+                            .font(.system(size: 12))
+                            .foregroundStyle(alias.isEmpty ? Theme.tertiary : Color.white)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 8)
+                            .frame(height: 24)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(Theme.surface)
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                editingAccount = account.id
+                                wantsKeyboard = true
+                                // The field exists only from the next pass.
+                                DispatchQueue.main.async { focusedAccount = account.id }
+                            }
                     }
                 }
+                .contentShape(Rectangle())
+                .draggable(account.id) {
+                    Text(verbatim: account.title)
+                        .font(.system(size: 12, weight: .medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.black.opacity(0.8)))
+                        .foregroundStyle(.white)
+                }
+                .help(localized("Drag to reorder"))
+                .overlay(alignment: .top) { if accountDropTarget == account.id { dropGap } }
+                .dropDestination(for: String.self) { items, _ in
+                    dropAccount(items, before: account.id)
+                } isTargeted: { hovering in
+                    hoverAccount(account.id, hovering)
+                }
             }
+            // The end of the list, to drop an account last.
+            Color.clear
+                .frame(height: 10)
+                .contentShape(Rectangle())
+                .overlay(alignment: .top) { if accountDropTarget == "end" { dropGap } }
+                .dropDestination(for: String.self) { items, _ in
+                    dropAccount(items, before: nil)
+                } isTargeted: { hovering in
+                    hoverAccount("end", hovering)
+                }
             Text(localized("Leave empty to use the name from macOS"))
                 .font(.system(size: 9.5))
                 .foregroundStyle(Theme.tertiary)
                 .padding(.bottom, 4)
         }
         .padding(.trailing, 60)
-        .onChange(of: focusedAccount) { previous, _ in
+        .onChange(of: focusedAccount) { previous, current in
             if let previous { commitAlias(previous) }
+            if current == nil { editingAccount = nil }
         }
         .onChange(of: wantsKeyboard) { _, wants in
-            if !wants { focusedAccount = nil }
+            if !wants {
+                focusedAccount = nil
+                editingAccount = nil
+            }
         }
+    }
+
+    private var dropGap: some View {
+        Capsule()
+            .fill(Color.accentColor)
+            .frame(height: 2)
+            .offset(y: -4)
+            .allowsHitTesting(false)
+    }
+
+    private func hoverAccount(_ id: String, _ hovering: Bool) {
+        if hovering {
+            accountDropTarget = id
+        } else if accountDropTarget == id {
+            accountDropTarget = nil
+        }
+    }
+
+    private func dropAccount(_ items: [String], before anchor: String?) -> Bool {
+        accountDropTarget = nil
+        guard let id = items.first, calendar.accounts.contains(where: { $0.id == id }) else { return false }
+        withAnimation(Theme.contentAnimation) {
+            calendar.moveAccount(id, before: anchor)
+        }
+        return true
     }
 
     private func commitAlias(_ id: String) {
