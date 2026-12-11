@@ -295,3 +295,21 @@
 "All Displays" = "Всех";
 "Switched-off accounts stay in Mail, Krylo just doesn't show them." = "Выключенные аккаунты остаются в «Почте», Krylo их просто не показывает.";
 "All accounts are switched off — the gear brings them back" = "Все аккаунты выключены — включить можно в шестерёнке";
+
+/* Notes */
+"Title" = "Заголовок";
+"Heading" = "Подзаголовок";
+"Body" = "Текст";
+"Monospaced" = "Моно";
+"Idea" = "Идея";
+"In Progress" = "В работе";
+"Important" = "Важно";
+"Format" = "Формат";
+"Checklist" = "Чек-лист";
+"List" = "Список";
+"Colour" = "Цвет";
+"Status" = "Статус";
+"Bold" = "Жирный";
+"Italic" = "Курсив";
+"Underline" = "Подчёркнутый";
+"Strikethrough" = "Зачёркнутый";

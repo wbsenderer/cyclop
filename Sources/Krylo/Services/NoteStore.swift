@@ -1,15 +1,77 @@
 import AppKit
+import SwiftUI
 
 struct Note: Identifiable, Codable, Equatable {
     let id: UUID
+    /// The plain text — for the list, copying, and telling an empty note.
     var text: String
     var edited: Date
+    /// The formatted text, as RTF. Missing in notes written before there was
+    /// formatting: those open from `text`.
+    var rtf: Data?
+    /// A `NoteColor` name, or none.
+    var color: String?
+    /// A `NoteStatus` name, or none.
+    var status: String?
+    var pinned: Bool?
+
+    var isDone: Bool { status == NoteStatus.done.rawValue }
+    var isPinned: Bool { pinned ?? false }
+
+    /// Ticked and total checklist items, if there are any.
+    var checklist: (done: Int, total: Int)? {
+        var done = 0
+        var total = 0
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("☑ ") { done += 1; total += 1 } else if line.hasPrefix("☐ ") { total += 1 }
+        }
+        return total > 0 ? (done, total) : nil
+    }
 }
 
-/// Scratch notes: somewhere to put a thought down for an hour.
-///
-/// Deliberately not a notes app. No folders, no formatting, no search — for
-/// that there are real editors. This replaces the unsaved buffer people keep
+/// A note's colour: a strip beside it in the list.
+enum NoteColor: String, CaseIterable {
+    case blue, pink, orange, yellow, green, purple, gray
+
+    var value: Color {
+        switch self {
+        case .blue: Color(red: 0.30, green: 0.55, blue: 1)
+        case .pink: Color(red: 1, green: 0.37, blue: 0.54)
+        case .orange: Color(red: 1, green: 0.62, blue: 0.26)
+        case .yellow: Color(red: 1, green: 0.82, blue: 0.25)
+        case .green: Color(red: 0.24, green: 0.81, blue: 0.56)
+        case .purple: Color(red: 0.65, green: 0.55, blue: 0.98)
+        case .gray: Color(white: 0.45)
+        }
+    }
+}
+
+/// Where a note stands. "Done" ones sink to the bottom of the list, struck.
+enum NoteStatus: String, CaseIterable {
+    case idea, progress, important, done
+
+    var title: String {
+        switch self {
+        case .idea: localized("Idea")
+        case .progress: localized("In Progress")
+        case .important: localized("Important")
+        case .done: localized("Done")
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .idea: Color(red: 0.78, green: 0.66, blue: 1)
+        case .progress: Color(red: 1, green: 0.81, blue: 0.35)
+        case .important: Color(red: 1, green: 0.54, blue: 0.54)
+        case .done: Color(red: 0.24, green: 0.81, blue: 0.56)
+        }
+    }
+}
+
+/// Scratch notes: somewhere to put a thought down for an hour — and, since
+/// they grew colours, statuses, checklists and formatting, somewhere to keep
+/// a small list of things going. Still no folders and no search. This replaces the unsaved buffer people keep
 /// in one: a phone number from a call, half a link, a thought to come back to
 /// — written fast, then deleted or carried off through the clipboard.
 ///
@@ -45,11 +107,37 @@ final class NoteStore: ObservableObject {
         scheduleSave()
     }
 
-    func update(_ id: Note.ID, text: String) {
+    func update(_ id: Note.ID, text: String, rtf: Data?) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        guard notes[index].text != text || notes[index].rtf != rtf else { return }
         notes[index].text = text
+        notes[index].rtf = rtf
         notes[index].edited = Date()
         scheduleSave()
+    }
+
+    func setColor(_ id: Note.ID, _ color: NoteColor?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].color = color?.rawValue
+        scheduleSave()
+    }
+
+    func setStatus(_ id: Note.ID, _ status: NoteStatus?) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].status = status?.rawValue
+        scheduleSave()
+    }
+
+    func togglePin(_ id: Note.ID) {
+        guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
+        notes[index].pinned = !notes[index].isPinned
+        scheduleSave()
+    }
+
+    /// The list as shown: pinned on top, done at the bottom, otherwise the
+    /// order they were made in — editing never moves a note.
+    var ordered: [Note] {
+        notes.filter(\.isPinned) + notes.filter { !$0.isPinned && !$0.isDone } + notes.filter { !$0.isPinned && $0.isDone }
     }
 
     func remove(_ id: Note.ID) {
