@@ -58,7 +58,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSSupportsAutomaticTermination</key><false/>
     <key>NSSupportsSuddenTermination</key><false/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Krylo читает название текущего трека и управляет воспроизведением в Apple Music и Spotify.</string>
+    <string>Krylo читает название текущего трека и управляет воспроизведением в Apple Music и Spotify, а также показывает входящие письма из приложения «Почта».</string>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Krylo показывает ближайшие встречи и кнопку подключения к ним.</string>
     <key>NSCalendarsUsageDescription</key>

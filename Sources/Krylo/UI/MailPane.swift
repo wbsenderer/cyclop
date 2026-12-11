@@ -1,0 +1,258 @@
+import SwiftUI
+
+/// The Inbox: the last days' mail and what is still unread, newest first, in
+/// two columns. A click opens the message in Mail.
+struct MailPane: View {
+    @ObservedObject var mail: MailStore
+    @ObservedObject var privacy: PrivacyMode
+
+    private var hidden: Bool { privacy.hides(.mail, "mail") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            switch mail.status {
+            case .denied:
+                notice(
+                    symbol: "envelope.badge.shield.half.filled",
+                    title: localized("No access to Mail"),
+                    text: localized("System Settings → Privacy & Security → Automation → Krylo → Mail"),
+                    button: localized("Open Settings")
+                ) {
+                    open("x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")
+                }
+            case .noAccounts:
+                notice(
+                    symbol: "envelope.open",
+                    title: localized("No accounts in Mail"),
+                    text: localized("System Settings → Internet Accounts → your account → turn on Mail"),
+                    button: localized("Open Internet Accounts")
+                ) {
+                    open("x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension")
+                }
+            case .failed where mail.messages.isEmpty:
+                notice(
+                    symbol: "exclamationmark.triangle",
+                    title: localized("Mail did not answer"),
+                    text: localized("Open Mail once and try again."),
+                    button: localized("Open Mail")
+                ) {
+                    mail.openMailApp()
+                }
+            case .idle, .loading where mail.messages.isEmpty && mail.accounts.isEmpty:
+                Text(localized("Loading mail…"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
+            default:
+                toolbar
+                list
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear { mail.refreshIfStale() }
+    }
+
+    // MARK: - Toolbar
+
+    private var toolbar: some View {
+        HStack(spacing: 6) {
+            if mail.accounts.count > 1 {
+                chip(localized("All Accounts"), selected: mail.accountFilter == nil) {
+                    mail.accountFilter = nil
+                }
+                ForEach(mail.accounts) { account in
+                    chip(account.shortTitle, selected: mail.accountFilter == account.id, help: account.id) {
+                        mail.accountFilter = account.id
+                    }
+                }
+                Rectangle()
+                    .fill(Color.white.opacity(0.12))
+                    .frame(width: 1, height: 14)
+                    .padding(.horizontal, 2)
+            }
+            chip(localized("Recent"), selected: !mail.unreadOnly) { mail.unreadOnly = false }
+            chip(mail.unreadCount > 0 ? localized("Unread · %d", mail.unreadCount) : localized("Unread"),
+                 selected: mail.unreadOnly) { mail.unreadOnly = true }
+            Spacer(minLength: 6)
+            if privacy.covers(.mail) {
+                RevealEye(hidden: hidden) { privacy.toggle("mail") }
+            }
+            Button {
+                mail.refreshNow()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Theme.tertiary)
+                    .rotationEffect(.degrees(mail.status == .loading ? 360 : 0))
+                    .animation(mail.status == .loading ? .linear(duration: 0.8).repeatForever(autoreverses: false) : .default,
+                               value: mail.status == .loading)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(localized("Refresh"))
+        }
+    }
+
+    private func chip(_ title: String, selected: Bool, help: String? = nil, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(.system(size: 10.5, weight: .medium).monospacedDigit())
+                .lineLimit(1)
+                .foregroundStyle(selected ? Color.white : Theme.secondary)
+                .padding(.horizontal, 9)
+                .frame(height: 20)
+                .background(Capsule().fill(selected ? Theme.surfaceHover : Theme.surface))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(help ?? title)
+    }
+
+    // MARK: - List
+
+    @ViewBuilder
+    private var list: some View {
+        let messages = mail.visible
+        if messages.isEmpty {
+            Text(mail.unreadOnly ? localized("No unread mail") : localized("No mail in the last days"))
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.tertiary)
+                .padding(.top, 6)
+        } else {
+            ScrollView(showsIndicators: false) {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
+                    alignment: .leading,
+                    spacing: 4
+                ) {
+                    ForEach(messages) { message in
+                        row(message)
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ message: MailStore.Message) -> some View {
+        Button {
+            mail.open(message)
+        } label: {
+            HStack(alignment: .top, spacing: 7) {
+                Circle()
+                    .fill(message.read ? Color.clear : Color.accentColor)
+                    .frame(width: 6, height: 6)
+                    .padding(.top, 5)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        SpoilerText(
+                            text: message.sender,
+                            hidden: hidden,
+                            font: .system(size: 11.5, weight: message.read ? .regular : .semibold),
+                            color: message.read ? Theme.secondary : Color.white,
+                            height: 12,
+                            seed: UInt64(bitPattern: Int64(message.id.hashValue))
+                        )
+                        Spacer(minLength: 4)
+                        Text(verbatim: Self.when(message.received))
+                            .font(.system(size: 9.5, weight: .medium).monospacedDigit())
+                            .foregroundStyle(Theme.tertiary)
+                            .fixedSize()
+                    }
+                    SpoilerText(
+                        text: message.subject.isEmpty ? localized("No subject") : message.subject,
+                        hidden: hidden,
+                        font: .system(size: 10.5),
+                        color: message.read ? Theme.tertiary : Theme.secondary,
+                        height: 11,
+                        seed: UInt64(bitPattern: Int64(message.id.hashValue &+ 1))
+                    )
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MailRowPress())
+        .help(localized("Open in Mail"))
+    }
+
+    // MARK: - States
+
+    private func notice(symbol: String, title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 20))
+                .foregroundStyle(Theme.secondary)
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+            Text(text)
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: action) {
+                Text(button)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 12)
+                    .frame(height: 24)
+                    .background(Capsule().fill(Color.white.opacity(0.92)))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+        }
+        .padding(.top, 4)
+    }
+
+    private func open(_ address: String) {
+        if let url = URL(string: address) { NSWorkspace.shared.open(url) }
+    }
+
+    // MARK: - Time
+
+    /// "14:05" today, "Yesterday", then "9 Dec".
+    static func when(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return clock.string(from: date) }
+        if calendar.isDateInYesterday(date) { return localized("Yesterday") }
+        return day.string(from: date)
+    }
+
+    private static let clock: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
+    private static let day: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: appLanguage)
+        formatter.setLocalizedDateFormatFromTemplate("dMMM")
+        return formatter
+    }()
+}
+
+/// A row that shows the press, and the pointer over it.
+private struct MailRowPress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.white.opacity(configuration.isPressed ? 0.12 : 0.04))
+            )
+    }
+}
+
+/// The unread count beside the tab's title.
+struct MailUnreadCounter: View {
+    @ObservedObject var mail: MailStore
+
+    var body: some View {
+        if mail.unreadCount > 0 {
+            Text(localized("%d unread", mail.unreadCount))
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(Theme.tertiary)
+        }
+    }
+}

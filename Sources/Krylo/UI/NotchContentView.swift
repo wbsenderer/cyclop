@@ -162,6 +162,8 @@ struct NotchContentView: View {
             EmptyView()
         case .settings:
             EmptyView()
+        case .mail:
+            MailUnreadCounter(mail: vm.mail)
         case .timer, .system, .power:
             // The pane shows its own numbers big; a copy here would only
             // compete with them.
@@ -241,6 +243,8 @@ struct NotchContentView: View {
             SystemPane(monitor: vm.system)
         case .power:
             PowerPane(power: vm.power)
+        case .mail:
+            MailPane(mail: vm.mail, privacy: vm.privacy)
         case .settings:
             SettingsPane(vm: vm, shelf: vm.shelf, screenshots: vm.screenshotFolder, wantsKeyboard: $panel.wantsKeyboard)
         }

@@ -267,3 +267,26 @@
 "Power is off until %@" = "Power is off until %@";
 "Back to Current Meeting" = "Back to Current Meeting";
 "Drag to reorder" = "Drag to reorder";
+
+/* Mail */
+"Mail" = "Mail";
+"No access to Mail" = "No access to Mail";
+"System Settings → Privacy & Security → Automation → Krylo → Mail" = "System Settings → Privacy & Security → Automation → Krylo → Mail";
+"Open Settings" = "Open Settings";
+"No accounts in Mail" = "No accounts in Mail";
+"System Settings → Internet Accounts → your account → turn on Mail" = "System Settings → Internet Accounts → your account → turn on Mail";
+"Open Internet Accounts" = "Open Internet Accounts";
+"Mail did not answer" = "Mail did not answer";
+"Open Mail once and try again." = "Open Mail once and try again.";
+"Open Mail" = "Open Mail";
+"Loading mail…" = "Loading mail…";
+"Recent" = "Recent";
+"Unread · %d" = "Unread · %d";
+"Unread" = "Unread";
+"Refresh" = "Refresh";
+"No unread mail" = "No unread mail";
+"No mail in the last days" = "No mail in the last days";
+"No subject" = "No subject";
+"Open in Mail" = "Open in Mail";
+"Yesterday" = "Yesterday";
+"%d unread" = "%d unread";
