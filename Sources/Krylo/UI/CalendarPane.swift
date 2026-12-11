@@ -33,6 +33,9 @@ struct CalendarPane: View {
     /// way somewhere must not change anything.
     @State private var picked: String?
 
+    /// How early a meeting's camera shows up in the list.
+    private static let joinLead: TimeInterval = 5 * 60
+
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Group {
@@ -427,9 +430,11 @@ struct CalendarPane: View {
             .buttonStyle(RowPress())
             .disabled(isOver)
 
-            // Every meeting still ahead that has a call link gets its own
-            // camera: join any of them, early or not, in one click.
-            if !isOver, meeting.link != nil {
+            // The camera only where it is wanted now: meetings on right now
+            // and one starting within five minutes, to join a little early.
+            // Anything later is a click on its row away.
+            if !isOver, meeting.link != nil,
+               meeting.isRunning || meeting.start.timeIntervalSince(calendar.now) <= Self.joinLead {
                 joinButton(for: meeting)
             }
         }
