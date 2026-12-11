@@ -313,3 +313,5 @@
 "Queue %@ · %@ · was %@" = "Черга %@ · %@ · було %@";
 "Outage at %@ cancelled" = "Відключення о %@ скасували";
 "Queue %@ · was %@" = "Черга %@ · було %@";
+"schedule not updated since %@" = "графік не оновлювався з %@";
+"schedule not updated" = "графік не вдалося оновити";

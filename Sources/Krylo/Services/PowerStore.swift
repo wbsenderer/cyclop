@@ -1,3 +1,4 @@
+import AppKit
 import Combine
 import Foundation
 
@@ -5,12 +6,14 @@ import Foundation
 /// the one behind svitlo.oe.if.ua.
 ///
 /// A schedule, not a sensor: it says when the power is meant to go and come
-/// back. Fetched every five minutes while the tab is on the rail, and not
+/// back. Fetched every five minutes, and at each moment below, while the tab is on the rail, and not
 /// at all otherwise, like the currency rates.
 ///
 /// Between fetches nothing ticks. The store wakes at the moments that change
-/// what the notch shows — the warning before a cut, the cut, the return — and
-/// publishes `now` so the views look again.
+/// what the notch shows — the warning before a cut, the cut, the return —
+/// fetches again, so the warning goes out on the operator's word as of that
+/// minute, and publishes `now` so the views look again. Also on the Mac
+/// waking up: a schedule from before the sleep may be hours old.
 @MainActor
 final class PowerStore: ObservableObject {
     struct Outage: Identifiable, Equatable {
@@ -76,6 +79,11 @@ final class PowerStore: ObservableObject {
 
     private var poll: Task<Void, Never>?
     private var wake: Task<Void, Never>?
+    private var retry: Task<Void, Never>?
+    private var wakeWatch: NSObjectProtocol?
+    /// Fetches failed in a row. One is often the network not up yet after
+    /// sleep, and is retried soon without telling anyone.
+    private var failures = 0
     private var configWatch: AnyCancellable?
     private var loadedQueue: String?
 
@@ -92,6 +100,16 @@ final class PowerStore: ObservableObject {
 
     func start() {
         guard poll == nil else { return }
+        wakeWatch = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            let owner = self
+            Task { @MainActor in
+                // A moment for the network to come back.
+                try? await Task.sleep(for: .seconds(3))
+                await owner?.refresh()
+            }
+        }
         poll = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
@@ -105,6 +123,12 @@ final class PowerStore: ObservableObject {
         poll = nil
         wake?.cancel()
         wake = nil
+        retry?.cancel()
+        retry = nil
+        if let wakeWatch {
+            NSWorkspace.shared.notificationCenter.removeObserver(wakeWatch)
+        }
+        wakeWatch = nil
         // A schedule nobody refreshes must not go on warning from the notch,
         // nor from the notification centre.
         days = []
@@ -120,10 +144,6 @@ final class PowerStore: ObservableObject {
             days = []
             previous = [:]
             refreshNow()
-        }
-        if poll != nil, let queue = loadedQueue {
-            // The warning time or the switch may have changed.
-            PowerNotifier.reschedule(days.flatMap(\.outages), queue: queue)
         }
         scheduleClock()
     }
@@ -143,13 +163,30 @@ final class PowerStore: ObservableObject {
             let api = try JSONDecoder().decode([APIDay].self, from: data)
             apply(api, queue: queue)
             loadedQueue = queue
-            PowerNotifier.reschedule(days.flatMap(\.outages), queue: queue)
+            PowerNotifier.update(days.flatMap(\.outages), queue: queue, check: .fetched)
+            failures = 0
+            retry?.cancel()
+            retry = nil
             failed = false
             lastFetched = Date()
         } catch {
             // The last good schedule stays on screen; it is still the best
             // guess there is.
             failed = true
+            failures += 1
+            if failures >= 2, loadedQueue == queue, !days.isEmpty {
+                // Still failing: a warning that is due goes out on the
+                // schedule as last fetched, saying how old that is.
+                PowerNotifier.update(days.flatMap(\.outages), queue: queue, check: .failed(lastGood: lastFetched))
+            }
+            if retry == nil, poll != nil {
+                retry = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(30))
+                    if Task.isCancelled { return }
+                    self?.retry = nil
+                    await self?.refresh()
+                }
+            }
         }
         now = Date()
         scheduleClock()
@@ -234,9 +271,9 @@ final class PowerStore: ObservableObject {
 
     // MARK: - Clock
 
-    /// Sleeps until the next moment the notch should change: a warning
-    /// starting, a cut starting, a cut ending. An hour at most, so a new day
-    /// is never missed.
+    /// Sleeps until the next moment the notch should change — a warning
+    /// starting, a cut starting, a cut ending — and fetches then. An hour at
+    /// most, so a new day is never missed.
     private func scheduleClock() {
         wake?.cancel()
         guard poll != nil else { return }
@@ -250,7 +287,9 @@ final class PowerStore: ObservableObject {
             try? await Task.sleep(for: .seconds(wait + 0.5))
             if Task.isCancelled { return }
             self?.now = Date()
-            self?.scheduleClock()
+            // Its own task: the next clock set up after the fetch cancels
+            // this one, which must not take the request down with it.
+            self?.refreshNow()
         }
     }
 
